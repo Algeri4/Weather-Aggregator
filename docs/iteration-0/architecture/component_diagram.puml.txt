@@ -1,0 +1,112 @@
+@startuml componenti
+skinparam componentStyle uml2
+skinparam ArrowColor #A80036
+skinparam component {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+}
+skinparam database {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam defaultFontName Arial
+skinparam nodesep 40
+skinparam ranksep 40
+title Weather-Aggregator — Diagramma dei componenti\n(iterazione 0, stack Python + Django — ADR-001)
+
+' Notazione: interfaccia fornita = lollipop (cerchio collegato al fornitore con linea continua)
+'            interfaccia richiesta = socket (semicerchio dal lato del componente che la usa)
+
+component "Client web\n(HTML5/CSS3, Chart.js)" as BR <<browser>>
+component "Applicazione client\nesterna" as EXT <<esterno>>
+component "Amministratore\n(Django admin)" as ADM <<browser>>
+
+package "Progetto Django" {
+  interface "HTTP\n(pagine HTML)" as IWeb
+  interface "IPrevisioniPubbliche\n(REST/JSON)" as IPub
+  interface "HTTP\n(Django admin)" as IAdm
+  component "web" as WEB <<Django app>>
+  component "api" as API <<Django app>>
+  component "gestione\n(fonti, parametri,\ncredenziali API)" as GES <<Django app>>
+  component "storico\n(raccolta periodica,\naccuratezza)" as STO <<Django app>>
+  component "Infrastruttura\n(ORM, cache framework)" as INF <<Django>>
+  interface "IAutenticazione" as IAuth
+  interface "IPersistenza" as IPers
+}
+
+package "Dominio (Python, indipendente da Django)" {
+  interface "IPrevisioni" as IPrev
+  component "Servizio previsioni" as SP
+  interface "ILocalita" as ILoc
+  interface "IAcquisizione" as IAcq
+  interface "IAnalisi" as IAn
+  component "Localizzazione" as LOC
+  component "Acquisizione" as ACQ {
+    component "Adattatore\nfonte 1..n" as ADP
+  }
+  component "Motore di analisi" as MOT
+  interface "INormalizzazione" as INorm
+  component "Normalizzazione" as NORM
+  interface "ICache" as ICache
+  interface "IConfigurazione" as IConf
+}
+
+database "SQLite / PostgreSQL" as DB
+component "Servizi meteo\nesterni" as SME <<esterno>>
+component "Servizio di\ngeocoding" as GEO <<esterno>>
+interface "API REST meteo" as IMeteo
+interface "API REST\ngeocoding" as IGeo
+
+' --- Client verso il sistema
+BR --( IWeb
+IWeb -- WEB
+EXT --( IPub
+IPub -- API
+ADM --( IAdm
+IAdm -- GES
+
+' --- App Django verso il dominio
+WEB --( IPrev
+API --( IPrev
+API --( IAuth
+IAuth -- GES
+STO --( IAcq
+STO --( IAn
+IPrev -- SP
+
+' --- Interno del dominio
+SP --( ILoc
+SP --( IAcq
+SP --( IAn
+ILoc -- LOC
+IAcq -- ACQ
+IAn -- MOT
+ACQ --( INorm
+INorm -- NORM
+
+' --- Porte del dominio implementate lato Django
+ACQ --( ICache
+MOT --( IConf
+ICache -- INF
+IConf -- GES
+
+' --- Persistenza
+GES --( IPers
+STO --( IPers
+IPers -- INF
+INF --> DB : ORM
+
+' --- Servizi esterni
+ADP --( IMeteo
+IMeteo -- SME
+LOC --( IGeo
+IGeo -- GEO
+@enduml

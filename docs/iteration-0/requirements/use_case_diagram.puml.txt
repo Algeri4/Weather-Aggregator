@@ -1,0 +1,62 @@
+@startuml casi-d-uso
+left to right direction
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+skinparam nodesep 25
+skinparam ranksep 60
+skinparam usecase {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+}
+
+actor "Utente" as U
+actor "Amministratore" as A
+actor "Applicazione client\nesterna" as AC
+actor "Scheduler\n(tempo)" as T
+actor "Servizio meteo\nesterno" as SM <<sistema>>
+actor "Servizio di\ngeocoding" as G <<sistema>>
+
+rectangle "Weather-Aggregator\n\n\n\n" {
+  usecase "UC1 Cercare una località" as UC1
+  usecase UC2 as "UC2 Consultare la previsione aggregata"
+  usecase "UC3 Confrontare le previsioni\ndelle singole fonti" as UC3
+  usecase "UC4 Consultare concordanza\ne previsioni anomale" as UC4
+  usecase "UC5 Consultare l'affidabilità\nstorica delle fonti" as UC5
+  usecase "UC6 Richiedere la previsione\naggregata tramite API" as UC6
+  usecase "UC7 Gestire le credenziali\ndi accesso alle API" as UC7
+  usecase "UC8 Gestire le fonti\nmeteorologiche" as UC8
+  usecase "UC9 Configurare i parametri\ndi analisi" as UC9
+  usecase "UC10 Raccogliere previsioni\ne dati osservati" as UC10
+  usecase "UC11 Aggiornare l'accuratezza\ne i pesi delle fonti" as UC11
+  usecase "Acquisire e normalizzare\nle previsioni" as ACQ
+}
+
+' Attori primari (a sinistra)
+U --> UC1
+U --> UC2
+U --> UC3
+U --> UC5
+A --> UC8
+A --> UC9
+AC --> UC6
+AC --> UC7
+T --> UC10
+T --> UC11
+
+' Relazioni tra casi d'uso (interne al sistema)
+UC2 ..> ACQ : <<include>>
+UC3 ..> ACQ : <<include>>
+UC6 ..> ACQ : <<include>>
+UC10 ..> ACQ : <<include>>
+UC2 <.. UC4 : <<extend>>
+note top on link
+  <b>Condizione:</b> {l'utente richiede il dettaglio
+  della concordanza e delle anomalie}
+  <b>Punto di estensione:</b> dettaglio analisi
+end note
+
+' Attori secondari (a destra)
+ACQ --> SM
+UC1 ---> G
+@enduml

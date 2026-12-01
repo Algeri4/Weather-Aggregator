@@ -46,14 +46,11 @@ Dati un luogo e un intervallo di tempo scelti dall'utente, il sistema risponder�
 Il sistema si baserà su algoritmi di elaborazione dei dati: allineamento su una griglia temporale comune di serie eterogenee, aggregazione statistica, individuazione delle previsioni anomale, calcolo di un indice di concordanza tra le fonti e aggregazione pesata. Definiremo e analizzeremo gli algoritmi nel corso dello sviluppo.
 
 ## 5. Architettura concettuale
-
-```
-┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐
-│ Acquisizione dati│ → │  Normalizzazione │ → │ Motore di analisi│ → │    Risultati     │
-│ API multiple     │   │ unità · timestamp│   │ statistiche ·    │   │ previsione aggr. │
-│ geocoding        │   │ dati mancanti    │   │ anomalie · pesi  │   │ concordanza ·    │
-│ caching          │   │ allineamento     │   │ concordanza      │   │ grafici          │
-└──────────────────┘   └──────────────────┘   └──────────────────┘   └──────────────────┘
+```mermaid
+flowchart TD
+    A["Acquisizione dati\nAPI multiple\ngeocoding\ncaching"] --> B["Normalizzazione\nunità · timestamp\ndati mancanti\nallineamento"]
+    B --> C["Motore di analisi\nstatistiche · anomalie\npesi · concordanza"]
+    C --> D["Risultati\nprevisione aggr.\nconcordanza\ngrafici"]
 ```
 
 Integreremo ogni fonte con un adattatore dedicato, così da poter aggiungere nuove fonti senza modificare il motore di analisi.

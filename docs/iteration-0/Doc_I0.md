@@ -47,6 +47,9 @@ I requisiti iniziali sono registrati nella roadmap dei requisiti. In questa iter
 | V-05 | Tecnico | Tool chain di modellazione, versionamento, test, qualità, CI/CD e containerizzazione | ADR-002 |
 | V-06 | Tecnico | Architettura a runtime per sottosistemi, distribuita con Docker Compose | ADR-001, ADR-003 |
 
+
+V-04 e V-05 sono stati definiti in questa iterazione, ma la loro realizzazione (inizializzazione del progetto Django e configurazione della tool chain) è pianificata per l'iterazione 1.
+
 > **[Sezione da completare]** Requisiti funzionali e non funzionali consolidati, con criteri di accettazione e riferimenti alla roadmap.
 
 ## 5. Casi d'uso
@@ -133,7 +136,7 @@ Il dettaglio di ciascun ADR (contesto, alternative, decisione, motivazione e con
 
 ### 8.2 Problemi aperti e attività per il backlog
 
-- Completare il consolidamento dei requisiti funzionali e non funzionali e gli scenari dei casi d'uso.
-- Confermare ADR-003 e le scelte collegate: raccolta periodica in un container dedicato, cache su PostgreSQL tramite il cache framework di Django, Django admin come interfaccia dell'amministratore.
+- Completare il consolidamento dei requisiti funzionali e non funzionali.
+- Descrivere gli scenari dei casi d'uso principali.
 - Verificare l'accesso alle API meteorologiche selezionate con una chiamata di prova per fonte (V-02).
 - Definire l'insieme iniziale delle variabili meteorologiche.

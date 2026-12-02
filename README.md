@@ -55,8 +55,7 @@ flowchart TD
 
 Integreremo ogni fonte con un adattatore dedicato, così da poter aggiungere nuove fonti senza modificare il motore di analisi.
 
-Definiremo nel dettaglio l'architettura nell'iterazione 0 del processo agile AMDD tramite diagrammi UML e Architecture Decision Records (ADR).
-
+L'architettura a runtime (sottosistemi, componenti, interfacce e distribuzione) è descritta nella documentazione dell'iterazione 0: [`docs/iteration-0`](docs/iteration-0/Doc_I0.md), con il diagramma dei componenti, il diagramma di deployment e il documento [`architettura.md`](docs/iteration-0/architecture/architettura.md). Le decisioni architetturali sono registrate come Architecture Decision Records (ADR).
 ## 6. Stack tecnologico e tool chain
 In accordo con la decisione architetturale **ADR-001**, il progetto adotta lo stack **Python + Django**, mantenendo il layer di dominio (*Acquisizione*, *Normalizzazione* e *Motore di analisi*) disaccoppiato dal framework web.
 
@@ -81,11 +80,15 @@ Il sistema sarà sviluppato come **applicazione web** accessibile via browser (l
 
 ## 8. Documentazione e Pianificazione
 
-**[Roadmap dei requisiti per le iterazioni e ADM](https://docs.google.com/spreadsheets/d/10ADHtKi5Zg1J3i9NpSl39cSRpWYiTWRaKsadT5ev3OQ/edit?usp=sharing)**
+- **[Roadmap dei requisiti per le iterazioni e registro ADR](https://docs.google.com/spreadsheets/d/10ADHtKi5Zg1J3i9NpSl39cSRpWYiTWRaKsadT5ev3OQ/edit?usp=sharing)**
+- **Documentazione delle iterazioni:**
+    - [Iterazione 0 — Envisioning](docs/iteration-0/Doc_I0.md)
 
-## X. Aspetti da definire
 
-I seguenti aspetti saranno definiti a breve:
+## 9. Struttura del repository
 
-- insieme iniziale delle variabili meteorologiche;
-- ripartizione dei ruoli all'interno del team.
+**TO DO**
+
+## 10. Build, avvio e test
+
+Le istruzioni per installare, avviare e testare il sistema saranno aggiunte a partire dall'iterazione 1, insieme alla prima versione del codice.

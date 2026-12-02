@@ -36,21 +36,7 @@ Lo stack e la tool chain sono descritti nel [README del progetto](../../README.m
 
 ## 4. Requisiti iniziali
 
-I requisiti iniziali sono registrati nella roadmap dei requisiti. In questa iterazione sono stati formalizzati i seguenti vincoli:
-
-| ID | Tipo | Descrizione sintetica | ADR |
-|---|---|---|---|
-| V-01 | Vincolo | Sviluppo secondo il processo AMDD e documentazione come da linee guida | — |
-| V-02 | Vincolo | Uso di API meteorologiche pubbliche gratuite nel rispetto di termini d'uso e licenze | — |
-| V-03 | Tecnico | Modellazione UML con PlantUML, versionata nel repository | — |
-| V-04 | Tecnico | Stack Python 3.12+ e Django con dominio disaccoppiato dal framework | ADR-001 |
-| V-05 | Tecnico | Tool chain di modellazione, versionamento, test, qualità, CI/CD e containerizzazione | ADR-002 |
-| V-06 | Tecnico | Architettura a runtime per sottosistemi, distribuita con Docker Compose | ADR-001, ADR-003 |
-
-
-V-04 e V-05 sono stati definiti in questa iterazione, ma la loro realizzazione (inizializzazione del progetto Django e configurazione della tool chain) è pianificata per l'iterazione 1.
-
-> **[Sezione da completare]** Requisiti funzionali e non funzionali consolidati, con criteri di accettazione e riferimenti alla roadmap.
+Tutti i dettagli dei requisiti sono nel file [Requisiti.md](requirements/requisiti.md).
 
 ## 5. Casi d'uso
 

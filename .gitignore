@@ -1,0 +1,47 @@
+# Ambienti virtuali Python
+.venv/
+venv/
+env/
+ENV/
+
+# Bytecode e cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Django e database locali
+db.sqlite3
+db.sqlite3-journal
+/staticfiles/
+/media/
+local_settings.py
+
+# Variabili d'ambiente e segreti (mantenere versionato solo .env.example)
+.env
+.env.*
+!.env.example
+
+# Testing, Coverage e Analisi Statica (pytest, coverage, Ruff)
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ruff_cache/
+.mypy_cache/
+
+# IDE e Editor (PyCharm / JetBrains e VS Code)
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# File di sistema operativo (Windows / macOS)
+.DS_Store
+Thumbs.db
+Desktop.ini

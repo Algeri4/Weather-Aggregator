@@ -87,8 +87,43 @@ Il sistema sarà sviluppato come **applicazione web** accessibile via browser (l
 
 ## 9. Struttura del repository
 
-> **[Sezione da completare]** Struttura del repository, come verranno salvate le parti del progetto.
+Il repository è organizzato secondo le linee guida del processo agile **AMDD** e riflette la separazione architetturale tra documentazione delle iterazioni, layer di dominio in Python puro, applicazioni web/infrastrutturali Django, suite di test e report di qualità:
 
+```text
+Weather-Aggregator/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  # Pipeline CI GitHub Actions (Ruff, Radon, pytest)
+├── docs/
+│   └── iteration-0/
+│       ├── architecture/           # Diagrammi UML componenti/deployment (.puml, immagini) e architettura.md
+│       ├── requirements/           # Diagramma casi d'uso (.puml, immagini) e analisi requisiti (requisiti.md)
+│       └── adr/                    # Architecture Decision Records (ADR-001 .. ADR-003)
+├── reports/                        # Report di qualità archiviati per iterazione (pytest-cov, Ruff, Radon)
+├── src/
+│   ├── manage.py                   # Entry point CLI di Django
+│   ├── weather_aggregator/         # Configurazione centrale Django (settings, urls, wsgi/asgi)
+│   ├── domain/                     # Layer di dominio in Python puro (zero dipendenze da Django)
+│   │   ├── servizio_previsioni.py  # Orchestratore del dominio (interfaccia IPrevisioni)
+│   │   ├── localizzazione/         # Geocoding e risoluzione coordinate (ILocalita)
+│   │   ├── acquisizione/           # Adattatori verso API meteo esterne (IAcquisizione)
+│   │   ├── normalizzazione/        # Conversione unità, fusi orari e griglia temporale (INormalizzazione)
+│   │   └── analisi/                # Statistiche aggregate, concordanza e rilevamento outlier (IAnalisi)
+│   ├── web/                        # App Django: interfaccia web HTML/CSS e grafici Chart.js
+│   ├── api/                        # App Django: endpoint REST/JSON pubblici (IPrevisioniPubbliche)
+│   ├── gestione/                   # App Django: pannello admin per fonti, parametri e API key
+│   ├── storico/                    # App Django: raccolta periodica e calcolo accuratezza storica
+│   └── infrastruttura/             # App Django: modelli ORM, persistenza DB e caching
+├── tests/
+│   ├── unit/                       # Test unitari sul layer di dominio (con mock HTTP responses)
+│   └── integration/                # Test di integrazione su viste, endpoint REST, ORM e cache Django
+├── .env.example                    # Template delle variabili d'ambiente richieste (senza segreti)
+├── .gitignore                      # Esclusioni Git (.venv, .env, configurazioni IDE...)
+├── Dockerfile                      # Immagine container Python 3.12 + Django
+├── docker-compose.yml              # Orchestrazione multi-container (app, scheduler, db PostgreSQL)
+├── pyproject.toml                  # Configurazione centralizzata di pytest, pytest-cov e Ruff
+├── requirements.txt                # Dipendenze Python fissate del progetto
+└── README.md                       # Panoramica del progetto e struttura del repository
 ## 10. Build, avvio e test
 
 Le istruzioni per installare, avviare e testare il sistema saranno aggiunte a partire dall'iterazione 1, insieme alla prima versione del codice.

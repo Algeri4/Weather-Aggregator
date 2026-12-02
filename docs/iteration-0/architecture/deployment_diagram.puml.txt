@@ -1,0 +1,80 @@
+@startuml deployment
+skinparam ArrowColor #A80036
+skinparam node {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+}
+skinparam node<<execution environment>> {
+  BackgroundColor #FFF8E1
+}
+skinparam node<<container>> {
+  BackgroundColor #FFFFFF
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam database {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+}
+skinparam cloud {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam defaultFontName Arial
+skinparam nodesep 40
+skinparam ranksep 50
+title Weather-Aggregator — Diagramma di deployment\n(iterazione 0, ambiente Docker Compose — ADR-001)
+
+node "Dispositivo utente\n(desktop / mobile)" as DEV <<device>> {
+  node "Browser web" as BRW <<execution environment>> {
+    artifact "Pagine HTML/CSS\n+ Chart.js" as PAGES
+  }
+}
+
+node "Dispositivo amministratore" as ADEV <<device>> {
+  node "Browser web " as ABRW <<execution environment>> {
+    artifact "Pagine Django admin" as ADMUI
+  }
+}
+
+node "Host applicazione\nclient esterna" as EXTH <<device>> {
+  artifact "Applicazione client\nesterna" as EXTA
+}
+
+node "Server applicativo" as SRV <<device>> {
+  node "Docker Engine\n(Docker Compose)" as DOCK <<execution environment>> {
+    node "Container «app»" as CAPP <<container>> {
+      node "Python 3.12 + Django" as DJ <<execution environment>> {
+        artifact "App Django\nweb · api · gestione · storico" as AWEB
+        artifact "Package di dominio\n(acquisizione, normalizzazione,\nmotore di analisi, localizzazione)" as ADOM
+      }
+    }
+    node "Container «scheduler»" as CSCH <<container>> {
+      artifact "Comando Django di raccolta\n(stessa immagine dell'app,\nesecuzione periodica)" as ASCH
+    }
+    node "Container «db»" as CDB <<container>> {
+      database "PostgreSQL\n(dati, storico, cache)" as PG
+    }
+  }
+}
+
+cloud "Internet" as NET {
+  node "Servizi meteo esterni\n(Open-Meteo, MET Norway, …)" as SMET <<external>>
+  node "Servizio di geocoding" as GEO <<external>>
+}
+
+PAGES -- AWEB : HTTP\n(pagine HTML)
+ADMUI -- AWEB : HTTP\n(Django admin)
+EXTA -- AWEB : HTTP\nREST/JSON
+DJ -- PG : TCP 5432\n(ORM)
+ASCH -- PG : TCP 5432\n(ORM)
+DJ -- SMET : HTTPS REST/JSON
+ASCH -- SMET : HTTPS REST/JSON
+DJ -- GEO : HTTPS REST/JSON
+note bottom of CDB
+  In sviluppo locale, senza Docker, si usa
+  SQLite al posto di PostgreSQL (ADR-001).
+end note
+@enduml

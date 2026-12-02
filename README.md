@@ -87,7 +87,7 @@ Il sistema sarà sviluppato come **applicazione web** accessibile via browser (l
 
 ## 9. Struttura del repository
 
-**TO DO**
+> **[Sezione da completare]** Struttura del repository, come verranno salvate le parti del progetto.
 
 ## 10. Build, avvio e test
 

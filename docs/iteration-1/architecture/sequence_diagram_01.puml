@@ -1,0 +1,60 @@
+@startuml sequence_S01
+skinparam defaultFontName Arial
+skinparam ArrowColor #A80036
+skinparam sequence {
+  ParticipantBackgroundColor #FEFECE
+  ParticipantBorderColor #A80036
+  ActorBackgroundColor #FEFECE
+  ActorBorderColor #A80036
+  LifeLineBorderColor #A80036
+  GroupBorderColor #A80036
+}
+skinparam note {
+  BackgroundColor #FBFB77
+  BorderColor #A80036
+}
+skinparam responseMessageBelowArrow true
+autonumber
+title Weather-Aggregator — Diagramma di sequenza S-01\nRicerca e selezione della località (R-01)
+
+actor Utente
+participant "Client web\n(browser)" as BR
+participant "web\n(vista Django)" as WEB
+participant ":ServizioPrevisioni" as SP
+participant ":GeocoderOpenMeteo" as GEO
+participant "ICache\n(Infrastruttura)" as CACHE
+participant "Servizio di\ngeocoding" as EXT
+
+Utente -> BR : inserisce il nome della località
+BR -> WEB : GET /cerca?q=<nome>
+activate WEB
+alt nome vuoto
+  WEB --> BR : pagina con messaggio "inserire una località"
+else nome valido
+  WEB -> SP : cerca_localita(nome)
+  activate SP
+  SP -> GEO : cerca(nome)
+  activate GEO
+  GEO -> CACHE : leggi(chiave)
+  alt cache hit
+    CACHE --> GEO : lista di Localita
+  else cache miss
+    CACHE --> GEO : None
+    GEO -> EXT : HTTPS GET (REST/JSON)
+    EXT --> GEO : JSON
+    GEO -> CACHE : scrivi(chiave, risultati, ttl)
+  end
+  GEO --> SP : list[Localita]
+  deactivate GEO
+  SP --> WEB : list[Localita]
+  deactivate SP
+  alt nessuna località trovata
+    WEB --> BR : pagina con messaggio "località non trovata"
+  else una o più località
+    WEB --> BR : elenco (nome, regione/paese, latitudine, longitudine)
+    Utente -> BR : seleziona una località
+    note right of BR : le coordinate della località\nselezionata avviano lo scenario S-02
+  end
+end
+deactivate WEB
+@enduml

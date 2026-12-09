@@ -1,0 +1,97 @@
+@startuml sequence_S02
+skinparam defaultFontName Arial
+skinparam ArrowColor #A80036
+skinparam sequence {
+  ParticipantBackgroundColor #FEFECE
+  ParticipantBorderColor #A80036
+  ActorBackgroundColor #FEFECE
+  ActorBorderColor #A80036
+  LifeLineBorderColor #A80036
+  GroupBorderColor #A80036
+}
+skinparam note {
+  BackgroundColor #FBFB77
+  BorderColor #A80036
+}
+skinparam responseMessageBelowArrow true
+autonumber
+title Weather-Aggregator — Diagramma di sequenza S-02\nConsultazione della previsione aggregata (R-02, R-03, R-04, R-05)
+
+actor Utente
+participant "Client web\n(browser)" as BR
+participant "web\n(vista Django)" as WEB
+participant ":ServizioPrevisioni" as SP
+participant ":GestoreAcquisizione" as GA
+participant "ICache\n(Infrastruttura)" as CACHE
+participant "IConfigurazione\n(gestione)" as CONF
+participant ":IFonteMeteo\n(adattatore)" as ADP
+participant ":Normalizzatore" as NORM
+participant ":MotoreAnalisi" as MOT
+participant ":IRilevatoreAnomalie" as RIL
+participant "Servizio meteo\nesterno" as SME
+
+Utente -> BR : seleziona variabile e intervallo
+BR -> WEB : GET /previsione?lat&lon&variabile&inizio&fine
+activate WEB
+WEB -> SP : ottieni_previsione(localita, variabile, intervallo)
+activate SP
+SP -> GA : acquisisci(localita, variabile, intervallo)
+activate GA
+GA -> CACHE : leggi(chiave)
+alt cache hit (entro il TTL)
+  CACHE --> GA : EsitoAcquisizione
+else cache miss
+  CACHE --> GA : None
+  GA -> CONF : fonti_attive(), timeout_fonte_secondi()
+  CONF --> GA : fonti, timeout = 3 s
+  loop per ogni fonte attiva
+    GA -> ADP : scarica(localita, variabile, intervallo)
+    activate ADP
+    ADP -> SME : HTTPS GET (REST/JSON, timeout 3 s)
+    alt risposta valida
+      SME --> ADP : JSON
+      ADP --> GA : SerieGrezza
+      GA -> NORM : normalizza(serie_grezza)
+      activate NORM
+      NORM --> GA : SerieTemporale
+      deactivate NORM
+    else errore HTTP o timeout
+      ADP --> GA : ErroreFonte
+      GA -> GA : aggiunge la fonte a fonti_non_disponibili
+    end
+    deactivate ADP
+  end
+  GA -> NORM : allinea(serie, intervallo)
+  activate NORM
+  NORM --> GA : serie sulla griglia oraria comune
+  deactivate NORM
+  GA -> CONF : ttl_cache_secondi()
+  CONF --> GA : ttl
+  GA -> CACHE : scrivi(chiave, esito, ttl)
+end
+GA --> SP : EsitoAcquisizione
+deactivate GA
+
+alt meno di due fonti disponibili
+  SP --> WEB : errore "fonti insufficienti"
+  WEB --> BR : pagina con messaggio di errore
+else almeno due fonti disponibili
+  SP -> MOT : analizza(serie, variabile)
+  activate MOT
+  MOT -> CONF : peso(fonte, variabile), soglia_anomalia()
+  CONF --> MOT : pesi, soglia
+  loop per ogni istante dell'intervallo
+    MOT -> MOT : statistiche (media, mediana, min, max,\ndeviazione standard, media pesata)
+    MOT -> MOT : indice di concordanza
+    MOT -> RIL : rileva(valori, soglia)
+    RIL --> MOT : anomalie
+  end
+  MOT --> SP : risultati per istante
+  deactivate MOT
+  SP --> WEB : PrevisioneAggregata
+  WEB --> BR : pagina HTML (sintesi, tabella, grafico Chart.js,\nconcordanza, anomalie, avviso fonti non disponibili)
+end
+deactivate SP
+deactivate WEB
+BR --> Utente : visualizza i risultati
+@enduml

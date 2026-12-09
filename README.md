@@ -115,12 +115,13 @@ Weather-Aggregator/
 │   ├── manage.py                   # Entry point CLI di Django
 │   ├── weather_aggregator/         # Configurazione centrale Django (settings, urls, wsgi/asgi)
 │   ├── domain/                     # Layer di dominio in Python puro (zero dipendenze da Django)
+│   │   ├── modello.py              # Classi di dati del dominio (Localita, Variabile, SerieTemporale, PrevisioneAggregata...)
+│   │   ├── porte.py                # Interfacce verso l'infrastruttura implementate da Django (ICache, IConfigurazione)
 │   │   ├── servizio_previsioni.py  # Orchestratore del dominio (interfaccia IPrevisioni)
 │   │   ├── localizzazione/         # Geocoding e risoluzione coordinate (ILocalita)
-│   │   ├── acquisizione/           # Adattatori verso API meteo esterne (IAcquisizione)
+│   │   ├── acquisizione/           # Adattatori verso API meteo esterne (IAcquisizione, IFonteMeteo)
 │   │   ├── normalizzazione/        # Conversione unità, fusi orari e griglia temporale (INormalizzazione)
-│   │   └── analisi/                # Statistiche aggregate, concordanza e rilevamento outlier (IAnalisi)
-│   ├── web/                        # App Django: interfaccia web HTML/CSS e grafici Chart.js
+│   │   └── analisi/                # Statistiche aggregate, concordanza e rilevamento outlier (IAnalisi)│   ├── web/                        # App Django: interfaccia web HTML/CSS e grafici Chart.js
 │   ├── api/                        # App Django: endpoint REST/JSON pubblici (IPrevisioniPubbliche)
 │   ├── gestione/                   # App Django: pannello admin per fonti, parametri e API key
 │   ├── storico/                    # App Django: raccolta periodica e calcolo accuratezza storica

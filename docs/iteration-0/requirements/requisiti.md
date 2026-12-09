@@ -49,10 +49,11 @@ In coerenza con il diagramma dei casi d'uso (`use_case_diagram.puml`), il sistem
   - In caso di stringa vuota o località inesistente, mostra un messaggio chiaro senza sollevare errori interni.
 
 #### `R-02` — Previsione aggregata su variabile e intervallo temporale (`UC2`, `Acquisire e normalizzare le previsioni`)
-- **User Story:** Come **utente**, voglio **selezionare una variabile meteorologica e un intervallo temporale per la località scelta**, in modo da **consultare una previsione aggregata unica (media, mediana, minimo, massimo e aggregazione pesata)**.
+- **User Story:** Come **utente**, voglio **selezionare una variabile meteorologica e un intervallo temporale per la località scelta**, in modo da **consultare una previsione aggregata unica (media, mediana, minimo, massimo e media pesata)**.
 - **Criteri di accettazione:**
   - Data una località valida e almeno due fonti attive, il sistema normalizza unità e fusi orari e allinea le serie sulla griglia temporale comune.
-  - Per ogni istante dell'intervallo scelto (es. 24h, 48h, 72h) calcola correttamente media, mediana, minimo, massimo e media pesata (con pesi uniformi in assenza di storico).
+  - Il sistema gestisce le variabili temperatura (°C), precipitazioni (mm) e velocità del vento (km/h); l'utente può selezionare un intervallo temporale compreso nelle prossime 72 ore, a passo orario.
+  - Per ogni istante dell'intervallo selezionato il sistema calcola correttamente media, mediana, minimo, massimo e media pesata (con pesi uniformi in assenza di storico).
 
 #### `R-03` — Confronto tabellare e grafico tra le singole fonti (`UC3`)
 - **User Story:** Come **utente**, voglio **confrontare fianco a fianco le previsioni normalizzate delle singole fonti in formato tabellare e grafico sull'intervallo temporale selezionato**, in modo da **osservare le differenze tra i vari modelli meteorologici**.

@@ -1,0 +1,173 @@
+package "domain.servizio_previsioni" {
+  interface IPrevisioni {
+    + cerca_localita(nome: str): list[Localita]
+    + ottieni_previsione(localita: Localita, variabile: Variabile, intervallo: IntervalloTemporale): PrevisioneAggregata
+  }
+  class ServizioPrevisioni
+}
+
+package "domain.localizzazione" {
+  interface ILocalita {
+    + cerca(nome: str): list[Localita]
+  }
+  class GeocoderOpenMeteo
+}
+
+package "domain.acquisizione" {
+  interface IAcquisizione {
+    + acquisisci(localita: Localita, variabile: Variabile, intervallo: IntervalloTemporale): EsitoAcquisizione
+  }
+  class EsitoAcquisizione <<dataclass>> {
+    + serie: list[SerieTemporale]
+    + fonti_non_disponibili: list[str]
+  }
+  class GestoreAcquisizione
+  interface IFonteMeteo <<Adapter target>> {
+    + nome: str
+    + attribuzione: str
+    + scarica(localita: Localita, variabile: Variabile, intervallo: IntervalloTemporale): SerieGrezza
+  }
+  class AdattatoreOpenMeteo {
+    + modello: str
+  }
+  class AdattatoreMetNorway
+  class AdattatoreOpenWeatherMap
+  class AdattatoreVisualCrossing
+  class ErroreFonte <<exception>>
+}
+
+package "domain.normalizzazione" {
+  interface INormalizzazione {
+    + normalizza(serie: SerieGrezza): SerieTemporale
+    + allinea(serie: list[SerieTemporale], intervallo: IntervalloTemporale): list[SerieTemporale]
+  }
+  class Normalizzatore
+}
+
+package "domain.analisi" {
+  interface IAnalisi {
+    + analizza(serie: list[SerieTemporale], variabile: Variabile): list[RisultatoIstante]
+  }
+  class MotoreAnalisi
+  interface IRilevatoreAnomalie <<Strategy>> {
+    + rileva(valori: dict[str, float], soglia: float): list[Anomalia]
+  }
+  class RilevatoreZScore
+  class RilevatoreMAD
+}
+
+package "domain.porte" {
+  interface ICache {
+    + leggi(chiave: str): object | None
+    + scrivi(chiave: str, valore: object, ttl_secondi: int)
+  }
+  interface IConfigurazione {
+    + fonti_attive(): list[str]
+    + peso(fonte: str, variabile: Variabile): float
+    + soglia_anomalia(): float
+    + ttl_cache_secondi(): int
+    + timeout_fonte_secondi(): float
+  }
+}
+
+package "domain.modello" {
+  enum Variabile {
+    TEMPERATURA
+    PRECIPITAZIONI
+    VENTO
+    --
+    + unita(): str
+  }
+  class Localita <<dataclass>> {
+    + nome: str
+    + regione: str
+    + paese: str
+    + latitudine: float
+    + longitudine: float
+  }
+  class IntervalloTemporale <<dataclass>> {
+    + inizio: datetime
+    + fine: datetime
+    + {static} ORIZZONTE_MAX_ORE: int = 72
+    + istanti_orari(): list[datetime]
+  }
+  class SerieGrezza <<dataclass>> {
+    + fonte: str
+    + variabile: Variabile
+    + unita: str
+    + fuso_orario: str
+    + valori: list[tuple[datetime, float | None]]
+  }
+  class SerieTemporale <<dataclass>> {
+    + fonte: str
+    + variabile: Variabile
+    + valori: dict[datetime, float | None]
+  }
+  class Statistiche <<dataclass>> {
+    + media: float
+    + mediana: float
+    + minimo: float
+    + massimo: float
+    + deviazione_standard: float
+    + media_pesata: float
+  }
+  class Anomalia <<dataclass>> {
+    + fonte: str
+    + valore: float
+    + punteggio: float
+  }
+  class RisultatoIstante <<dataclass>> {
+    + istante: datetime
+    + statistiche: Statistiche
+    + concordanza: float
+    + anomalie: list[Anomalia]
+  }
+  class PrevisioneAggregata <<dataclass>> {
+    + localita: Localita
+    + variabile: Variabile
+    + intervallo: IntervalloTemporale
+    + serie: list[SerieTemporale]
+    + risultati: list[RisultatoIstante]
+    + fonti_non_disponibili: list[str]
+  }
+}
+
+' --- Realizzazioni
+ServizioPrevisioni ..|> IPrevisioni
+GeocoderOpenMeteo ..|> ILocalita
+GestoreAcquisizione ..|> IAcquisizione
+Normalizzatore ..|> INormalizzazione
+MotoreAnalisi ..|> IAnalisi
+AdattatoreOpenMeteo ..|> IFonteMeteo
+AdattatoreMetNorway ..|> IFonteMeteo
+AdattatoreOpenWeatherMap ..|> IFonteMeteo
+AdattatoreVisualCrossing ..|> IFonteMeteo
+RilevatoreZScore ..|> IRilevatoreAnomalie
+RilevatoreMAD ..|> IRilevatoreAnomalie
+
+' --- Dipendenze tra servizi
+ServizioPrevisioni --> ILocalita
+ServizioPrevisioni --> IAcquisizione
+ServizioPrevisioni --> IAnalisi
+GeocoderOpenMeteo --> ICache
+GestoreAcquisizione "1" o-- "1..*" IFonteMeteo
+GestoreAcquisizione --> INormalizzazione
+GestoreAcquisizione --> ICache
+GestoreAcquisizione --> IConfigurazione
+MotoreAnalisi --> IRilevatoreAnomalie
+MotoreAnalisi --> IConfigurazione
+IFonteMeteo ..> ErroreFonte : <<throws>>
+
+' --- Composizione del modello
+PrevisioneAggregata *-- "1..*" RisultatoIstante
+PrevisioneAggregata o-- "1..*" SerieTemporale
+RisultatoIstante *-- "1" Statistiche
+RisultatoIstante *-- "0..*" Anomalia
+EsitoAcquisizione o-- "0..*" SerieTemporale
+
+' --- Suggerimenti di layout (nessun significato UML)
+IPrevisioni -[hidden]-> AdattatoreOpenMeteo
+ILocalita -[hidden]-> Normalizzatore
+IAcquisizione -[hidden]-> MotoreAnalisi
+INormalizzazione -[hidden]-> Localita
+@enduml

@@ -93,7 +93,8 @@ Il sistema analizza le seguenti variabili, con un orizzonte di previsione di **7
 
 - **[Roadmap dei requisiti per le iterazioni e registro ADR](https://docs.google.com/spreadsheets/d/10ADHtKi5Zg1J3i9NpSl39cSRpWYiTWRaKsadT5ev3OQ/edit?usp=sharing)**
 - **Documentazione delle iterazioni:**
-  - [Iterazione 0 — Envisioning](docs/iteration-0/Doc_I0.md)
+  - [Iterazione 0](docs/iteration-0/Doc_I0.md)
+  - [Iterazione 1](docs/iteration-1/Doc_I1.md)
 
 
 ## 10. Struttura del repository

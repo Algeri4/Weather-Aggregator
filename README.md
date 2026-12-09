@@ -48,14 +48,15 @@ Il sistema si baserà su algoritmi di elaborazione dei dati: allineamento su una
 ## 5. Architettura concettuale
 ```mermaid
 flowchart TD
-    A["Acquisizione dati\nAPI multiple\ngeocoding\ncaching"] --> B["Normalizzazione\nunità · timestamp\ndati mancanti\nallineamento"]
-    B --> C["Motore di analisi\nstatistiche · anomalie\npesi · concordanza"]
-    C --> D["Risultati\nprevisione aggr.\nconcordanza\ngrafici"]
+  A["Acquisizione dati\nAPI multiple\ngeocoding\ncaching"] --> B["Normalizzazione\nunità · timestamp\ndati mancanti\nallineamento"]
+  B --> C["Motore di analisi\nstatistiche · anomalie\npesi · concordanza"]
+  C --> D["Risultati\nprevisione aggr.\nconcordanza\ngrafici"]
 ```
 
 Integreremo ogni fonte con un adattatore dedicato, così da poter aggiungere nuove fonti senza modificare il motore di analisi.
 
 L'architettura a runtime (sottosistemi, componenti, interfacce e distribuzione) è descritta nella documentazione dell'iterazione 0: [`docs/iteration-0`](docs/iteration-0/Doc_I0.md), con il diagramma dei componenti, il diagramma di deployment e il documento [`architettura.md`](docs/iteration-0/architecture/architettura.md). Le decisioni architetturali sono registrate come Architecture Decision Records (ADR).
+
 ## 6. Stack tecnologico e tool chain
 In accordo con la decisione architetturale **ADR-001**, il progetto adotta lo stack **Python + Django**, mantenendo il layer di dominio (*Acquisizione*, *Normalizzazione* e *Motore di analisi*) disaccoppiato dal framework web.
 
@@ -78,14 +79,24 @@ In accordo con la decisione architetturale **ADR-001**, il progetto adotta lo st
 ## 7. Tipologia di client
 Il sistema sarà sviluppato come **applicazione web** accessibile via browser (layout responsive per desktop e mobile), senza necessità di installare client nativi. Tramite l'interfaccia web l'utente potrà ricercare una località, impostare l'intervallo temporale e consultare la previsione aggregata, il confronto tra le diverse fonti, l'indice di concordanza, le eventuali anomalie e l'andamento temporale tramite tabelle e grafici.
 
-## 8. Documentazione e Pianificazione
+## 8. Variabili meteorologiche
+
+Il sistema analizza le seguenti variabili, con un orizzonte di previsione di **72 ore** a passo orario:
+
+| Variabile | Descrizione | Unità di misura |
+|---|---|---|
+| Temperatura | Temperatura dell'aria a 2 m dal suolo | °C |
+| Precipitazioni | Quantità di precipitazione nell'ora | mm |
+| Vento | Velocità media del vento a 10 m dal suolo | km/h |
+
+## 9. Documentazione e Pianificazione
 
 - **[Roadmap dei requisiti per le iterazioni e registro ADR](https://docs.google.com/spreadsheets/d/10ADHtKi5Zg1J3i9NpSl39cSRpWYiTWRaKsadT5ev3OQ/edit?usp=sharing)**
 - **Documentazione delle iterazioni:**
-    - [Iterazione 0 — Envisioning](docs/iteration-0/Doc_I0.md)
+  - [Iterazione 0 — Envisioning](docs/iteration-0/Doc_I0.md)
 
 
-## 9. Struttura del repository
+## 10. Struttura del repository
 
 Il repository è organizzato secondo le linee guida del processo agile **AMDD** e riflette la separazione architetturale tra documentazione delle iterazioni, layer di dominio in Python puro, applicazioni web/infrastrutturali Django, suite di test e report di qualità:
 
@@ -124,6 +135,9 @@ Weather-Aggregator/
 ├── pyproject.toml                  # Configurazione centralizzata di pytest, pytest-cov e Ruff
 ├── requirements.txt                # Dipendenze Python fissate del progetto
 └── README.md                       # Panoramica del progetto e struttura del repository
-## 10. Build, avvio e test
+
+```
+
+## 11. Build, avvio e test
 
 Le istruzioni per installare, avviare e testare il sistema saranno aggiunte a partire dall'iterazione 1, insieme alla prima versione del codice.

@@ -1,0 +1,21 @@
+{
+  "location": {
+    "name": "Bergamo",
+    "tz_id": "Europe/Rome"
+  },
+  "forecast": {
+    "forecastday": [
+      {
+        "date": "2026-12-09",
+        "hour": [
+          {
+            "time": "2026-12-09 00:00",
+            "temp_c": 3.8,
+            "precip_mm": 0.0,
+            "wind_kph": 6.1
+          }
+        ]
+      }
+    ]
+  }
+}

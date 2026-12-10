@@ -1,0 +1,23 @@
+{
+  "type": "Feature",
+  "properties": {
+    "timeseries": [
+      {
+        "time": "2026-12-09T07:00:00Z",
+        "data": {
+          "instant": {
+            "details": {
+              "air_temperature": 3.0,
+              "wind_speed": 0.5
+            }
+          },
+          "next_1_hours": {
+            "details": {
+              "precipitation_amount": 0.0
+            }
+          }
+        }
+      }
+    ]
+  }
+}

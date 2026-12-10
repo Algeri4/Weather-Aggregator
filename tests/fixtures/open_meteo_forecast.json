@@ -1,0 +1,11 @@
+{
+  "latitude": 45.705147,
+  "longitude": 9.696486,
+  "timezone": "Europe/Rome",
+  "hourly": {
+    "time": ["2026-12-09T00:00", "2026-12-09T01:00"],
+    "temperature_2m": [3.5, 3.1],
+    "precipitation": [0.0, 0.0],
+    "wind_speed_10m": [4.2, 3.8]
+  }
+}

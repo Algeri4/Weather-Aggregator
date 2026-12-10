@@ -1,0 +1,16 @@
+{
+  "timezone": "Europe/Rome",
+  "days": [
+    {
+      "datetime": "2026-12-09",
+      "hours": [
+        {
+          "datetime": "00:00:00",
+          "temp": 4.0,
+          "precip": 0.0,
+          "windspeed": 5.4
+        }
+      ]
+    }
+  ]
+}

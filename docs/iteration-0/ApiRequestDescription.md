@@ -1,9 +1,11 @@
 # Specifiche delle API Esterne (`ApiRequestDescription.md`)
 
 **Progetto:** *Weather Aggregator* — Progettazione, Algoritmi e Computabilità (a.a. 2026/27)  
-**Artefatto collegato:** Vincolo `V-02` (*Iterazione 0 — Envisioning*), componente `Acquisizione` (`Adattatore fonte 1..n`) e `Localizzazione`  
+**Artefatto collegato:** Vincolo `V-02` (*Iterazione 0 — Envisioning*), componente `Acquisizione` (`Adattatore fonte 1..n`) e `Localizzazione`; contratto tra adattatori e `Normalizzazione` definito in [ADR-004](../iteration-1/adr/ADR-004-contratto-comune-adattatori.md)
 
 Questo documento descrive nel dettaglio tutte le API REST esterne integrate nel sistema per la conversione delle località in coordinate geografiche (*geocoding*) e per l'acquisizione delle previsioni meteorologiche multi-fonte. Ogni specifica è stata verificata sia sulle documentazioni ufficiali dei rispettivi provider sia tramite chiamate reali eseguite su Postman (coordinate di riferimento: **Bergamo**, `lat = 45.6960`, `lon = 9.6672`).
+
+> **Data di verifica:** [gg/mm/aaaa]. Limiti, piani gratuiti e termini d'uso dei provider possono cambiare: le informazioni vanno ricontrollate prima della consegna.
 
 ---
 
@@ -63,11 +65,11 @@ La risposta è un oggetto JSON contenente l'array `results` (assente se la query
 
 ## 3. Servizi Meteorologici (`Acquisizione` e `Normalizzazione`)
 
-Nel dominio di *Weather Aggregator*, il modulo `Normalizzazione` converte tutte le serie previsionali nello standard interno comune:
+Secondo l'ADR-004, ogni adattatore (`AdattatoreMeteo`) legge il formato della propria fonte e restituisce una `SerieGrezza` per variabile, con timestamp già in UTC, valori mancanti come `None` e precipitazioni riferite all'ora precedente. Il modulo `Normalizzazione` converte poi le serie nello standard interno comune:
 * **Temperatura:** gradi Celsius (`°C`)
 * **Precipitazioni:** millimetri (`mm`) su passo orario (`1h`)
 * **Velocità del vento:** chilometri orari (`km/h`)
-* **Riferimento temporale:** timestamp allineati sulla griglia oraria comune nel fuso orario della località (o UTC normalizzato)
+* **Riferimento temporale:** internamente tutti i timestamp sono convertiti in **UTC** e allineati sulla griglia oraria comune; la conversione nel fuso orario della località avviene solo in fase di visualizzazione. Lavorare in UTC evita ambiguità nei cambi di ora legale/solare e rende confrontabili fonti che restituiscono orari locali e orari UTC.
 
 ---
 
@@ -83,6 +85,7 @@ Nel dominio di *Weather Aggregator*, il modulo `Normalizzazione` converte tutte 
   * `timezone` *(consigliato)*: `auto` (risolve automaticamente il fuso orario locale della coordinata, es. `Europe/Rome`) oppure identificativo IANA.
   * `forecast_days` *(opzionale, default `7`, max `16`)*: numero di giorni di previsione (es. `3` o `4` per coprire pienamente l'orizzonte massimo di 72h).
   * `temperature_unit` *(default `celsius`)*, `wind_speed_unit` *(default `kmh`)*, `precipitation_unit` *(default `mm`)*.
+  * `models` *(opzionale)*: elenco separato da virgola dei modelli numerici da interrogare singolarmente (es. `ecmwf_ifs025,gfs_seamless,icon_seamless`). Senza questo parametro Open-Meteo restituisce un'unica previsione combinata (*best match*). Richiedendo più modelli, ogni variabile nella risposta riporta il nome del modello come suffisso (es. `temperature_2m_ecmwf_ifs025`); trattare ogni modello come fonte distinta è una possibile estensione, **non adottata nell'iterazione 1** (l'adattatore usa la previsione combinata). *[Nomi dei modelli e formato dei suffissi da verificare con Postman.]*
 * **Esempio di richiesta completa:**
   ```http
   GET https://api.open-meteo.com/v1/forecast?latitude=45.6960&longitude=9.6672&hourly=temperature_2m,precipitation,wind_speed_10m&timezone=auto&forecast_days=4
@@ -91,11 +94,11 @@ Nel dominio di *Weather Aggregator*, il modulo `Normalizzazione` converte tutte 
 #### Formato della risposta e mappatura campi
 La risposta JSON contiene i metadati della cella (`latitude`, `longitude`, `timezone`, `utc_offset_seconds`), l'oggetto `hourly_units` e l'oggetto `hourly` composto da array paralleli indicizzati per ora (`00:00` del giorno corrente fino a `23:00` dell'ultimo giorno richiesto):
 
-| Campo JSON | Unità restituita | Conversione in `Normalizzazione` | Note |
+| Campo JSON | Unità restituita | Conversione (adattatore → `Normalizzazione`) | Note |
 | :--- | :--- | :--- | :--- |
 | `hourly.time[i]` | ISO-8601 locale senza offset (`"YYYY-MM-DDTHH:MM"`) | Associare il fuso indicato in `timezone` (`"Europe/Rome"`) | Passo fisso di `1 ora` |
 | `hourly.temperature_2m[i]` | `°C` (`celsius`) | Nessuna conversione (`1:1`) | Temperatura dell'aria a 2 m dal suolo |
-| `hourly.precipitation[i]` | `mm` | Nessuna conversione (`1:1`) | Precipitazione totale nell'ora precedente (`rain + showers + snowfall`) |
+| `hourly.precipitation[i]` | `mm` | Nessuna conversione (`1:1`) | Precipitazione totale nell'**ora precedente** l'istante indicato, cioè nell'intervallo `[t-1h, t)` (`rain + showers + snowfall`) |
 | `hourly.wind_speed_10m[i]` | `km/h` (`kmh`) | Nessuna conversione (`1:1`) | Velocità del vento a 10 m dal suolo |
 
 * **Documentazione ufficiale:** [Open-Meteo Weather Forecast API Docs](https://open-meteo.com/en/docs)
@@ -125,13 +128,13 @@ La risposta JSON contiene i metadati della cella (`latitude`, `longitude`, `time
   ```
 
 #### Formato della risposta e mappatura campi
-La risposta è un oggetto GeoJSON (`type: "Feature"`) in cui `properties.timeseries` contiene una lista cronologica di istanti previsionali (circa 80–90 slot su 9–10 giorni: passo **orario `1h`** per le prime ~60 ore, poi passo **6-orario `6h`**):
+La risposta è un oggetto GeoJSON (`type: "Feature"`) in cui `properties.timeseries` contiene una lista cronologica di istanti previsionali (circa 80–90 slot su 9–10 giorni: passo **orario `1h`** per le prime ~60 ore, poi passo **6-orario `6h`**). Poiché l'orizzonte del sistema è di 72 ore, le ultime ~12 ore dell'orizzonte vanno ricampionate sulla griglia oraria anche per temperatura e vento (vedi sezione 5):
 
-| Campo JSON | Unità restituita | Conversione in `Normalizzazione` | Note |
+| Campo JSON | Unità restituita | Conversione (adattatore → `Normalizzazione`) | Note |
 | :--- | :--- | :--- | :--- |
-| `properties.timeseries[i].time` | ISO-8601 UTC (`"YYYY-MM-DDTHH:MM:SSZ"`) | Convertire da UTC al fuso locale della località | Dopo ~60h il passo passa da `1h` a `6h` |
+| `properties.timeseries[i].time` | ISO-8601 UTC (`"YYYY-MM-DDTHH:MM:SSZ"`) | Già in UTC: conversione in `datetime` *aware* (adattatore) | Dopo ~60h il passo passa da `1h` a `6h` |
 | `data.instant.details.air_temperature` | `°C` (`celsius`) | Nessuna conversione (`1:1`) | Temperatura istantanea all'ora indicata |
-| `data.next_1_hours.details.precipitation_amount` | `mm` | Nessuna conversione (`1:1`) | Presente negli slot orari (`1h`). Oltre ~60h si usa `next_6_hours.details.precipitation_amount / 6` |
+| `data.next_1_hours.details.precipitation_amount` | `mm` | Nessuna conversione (`1:1`); **associare all'istante `t+1h`** per uniformarsi alla convenzione di Open-Meteo | Riferita all'**ora successiva** `[t, t+1h)`. Presente negli slot orari (`1h`). Oltre ~60h è disponibile solo `next_6_hours.details.precipitation_amount`, ripartito uniformemente (`/ 6`) |
 | `data.instant.details.wind_speed` | `m/s` | **Moltiplicare per `3.6`** (`m/s × 3.6 → km/h`) | Velocità istantanea del vento a 10 m |
 
 * **Documentazione ufficiale:** [MET Norway Locationforecast 2.0 Docs](https://api.met.no/weatherapi/locationforecast/2.0/documentation) · [MET API Terms of Service](https://api.met.no/doc/TermsOfService)
@@ -161,11 +164,11 @@ La risposta è un oggetto GeoJSON (`type: "Feature"`) in cui `properties.timeser
 #### Formato della risposta e mappatura campi
 La risposta JSON espone `timezone` (es. `"Europe/Rome"`), `tzoffset` e l'array `days[]`, ciascuno contenente l'array `hours[]` con i 24 slot giornalieri:
 
-| Campo JSON | Unità restituita (`unitGroup=metric`) | Conversione in `Normalizzazione` | Note |
+| Campo JSON | Unità restituita (`unitGroup=metric`) | Conversione (adattatore → `Normalizzazione`) | Note |
 | :--- | :--- | :--- | :--- |
 | `days[d].datetime` + `hours[h].datetime` | Data `"YYYY-MM-DD"` + ora `"HH:MM:SS"` (locale) | Concatenare in `"YYYY-MM-DDTHH:MM"` nel fuso `timezone` | Disponibile anche `hours[h].datetimeEpoch` (Unix UTC) |
 | `days[d].hours[h].temp` | `°C` | Nessuna conversione (`1:1`) | Temperatura oraria |
-| `days[d].hours[h].precip` | `mm` | Se `null`, trattare come `0.0` | Precipitazione oraria in mm |
+| `days[d].hours[h].precip` | `mm` | Se `null`, trattare come **dato mancante** (`None`), non come `0.0` | Precipitazione oraria in mm. Un valore `null` indica l'assenza del dato e non l'assenza di pioggia: sostituirlo con `0.0` altererebbe le statistiche aggregate *[semantica di `null` da confermare sulla documentazione]* |
 | `days[d].hours[h].windspeed` | `km/h` | Nessuna conversione (`1:1`) | Velocità media del vento in km/h |
 
 * **Documentazione ufficiale:** [Visual Crossing Timeline Weather API Docs](https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/) · [Visual Crossing Free Plan Limits](https://www.visualcrossing.com/resources/documentation/visual-crossing-weather-free-plan-free-weather-data-for-analysts-and-api-developers/)
@@ -192,7 +195,7 @@ La risposta JSON espone `timezone` (es. `"Europe/Rome"`), `tzoffset` e l'array `
 #### Formato della risposta e mappatura campi
 La risposta JSON contiene `location` (con `tz_id: "Europe/Rome"` e `localtime`), `current` e `forecast.forecastday[]` (3 oggetti giornalieri, ciascuno con `hour[]` da `00:00` a `23:00`):
 
-| Campo JSON | Unità restituita | Conversione in `Normalizzazione` | Note |
+| Campo JSON | Unità restituita | Conversione (adattatore → `Normalizzazione`) | Note |
 | :--- | :--- | :--- | :--- |
 | `forecast.forecastday[d].hour[h].time` | Stringa locale `"YYYY-MM-DD HH:MM"` | Sostituire lo spazio con `"T"` e associare `location.tz_id` | Gli ultimi ~10 slot dell'orizzonte 72h possono mancare perché `days=3` parte dalle `00:00` odierne |
 | `forecast.forecastday[d].hour[h].temp_c` | `°C` | Nessuna conversione (`1:1`) | Esiste anche `temp_f` (°F), da ignorare |
@@ -217,29 +220,73 @@ La risposta JSON contiene `location` (con `tz_id: "Europe/Rome"` e `localtime`),
   * `lang` *(opzionale)*: codice lingua per le descrizioni testuali (es. `it`).
 * **Esempio di richiesta completa:**
   ```http
-  GET https://api.openweathermap.org/data/2.5/forecast?lat=45.6960&lon=9.6672&units=metric&appid={OPENWEATHER_API_KEY}
+  GET https://api.openweathermap.org/data/2.5/forecast?lat=45.6960&lon=9.6672&units=metric&cnt=26&appid={OPENWEATHER_API_KEY}
   ```
 
 #### Formato della risposta e mappatura campi
 La risposta JSON espone `cod` (`"200"`), `cnt` (`40`), `city` (con `name`, `coord`, `timezone` in secondi da UTC, es. `3600`) e l'array `list[]` di 40 slot con passo **3 ore**:
 
-| Campo JSON | Unità restituita (`units=metric`) | Conversione in `Normalizzazione` | Note |
+| Campo JSON | Unità restituita (`units=metric`) | Conversione (adattatore → `Normalizzazione`) | Note |
 | :--- | :--- | :--- | :--- |
-| `list[i].dt` / `list[i].dt_txt` | Unix UTC (`int`) / `"YYYY-MM-DD HH:MM:SS"` UTC | Convertire da UTC al fuso locale della località e ricampionare sulla griglia `1h` | Passo nativo di `3 ore` |
-| `list[i].main.temp` | `°C` | Nessuna conversione (`1:1`) + interpolazione/mantenimento su griglia `1h` | Senza `units=metric` sarebbe in Kelvin |
-| `list[i].rain["3h"]` *(opzionale)* | `mm` (accumulati nelle 3 ore) | **Campo opzionale:** se assente usare `0.0`; ripartire `rain["3h"] / 3` su ciascuna delle 3 ore | L'oggetto `"rain"` è presente **solo** quando è prevista pioggia (es. `"rain": {"3h": 0.14}`) |
+| `list[i].dt` / `list[i].dt_txt` | Unix UTC (`int`) / `"YYYY-MM-DD HH:MM:SS"` UTC | Già in UTC: conversione in `datetime` *aware* (adattatore) | Passo nativo di `3 ore`; `dt` è l'istante a cui si riferisce la previsione |
+| `list[i].main.temp` | `°C` | Nessuna conversione (`1:1`); **interpolazione lineare** sulle ore intermedie (`Normalizzazione`) | Senza `units=metric` sarebbe in Kelvin |
+| `list[i].rain["3h"]` *(opzionale)* | `mm` (accumulati nelle 3 ore) | **Campo opzionale:** se assente vale `0.0` ("nessuna pioggia prevista"), non dato mancante. La quantità *P* = `rain["3h"]` + `snow["3h"]` è ripartita dall'adattatore come *P*/3 sugli istanti `dt−2h`, `dt−1h` e `dt` (valori marcati come stimati) | Secondo la documentazione ufficiale `rain.3h` è il volume delle **ultime 3 ore**: la finestra è quindi `(dt−3h, dt]`. L'oggetto `"rain"` è presente **solo** quando è prevista pioggia (es. `"rain": {"3h": 0.14}`); analogamente `snow["3h"]` |
 | `list[i].wind.speed` | `m/s` | **Moltiplicare per `3.6`** (`m/s × 3.6 → km/h`) | Anche con `units=metric` il vento resta in `m/s` |
 
 * **Documentazione ufficiale:** [OpenWeatherMap 5 Day / 3 Hour Forecast Docs](https://openweathermap.org/forecast5) · [OpenWeatherMap API Overview & Pricing](https://openweathermap.org/api)
 
 ---
 
-## 4. Tabella riassuntiva delle regole per `Normalizzazione` (`R-03`)
+## 4. Tabella riassuntiva delle regole per `Normalizzazione` (`R-02`)
 
-| Provider | Timestamp sorgente | Fuso orario sorgente | Temperatura (`→ °C`) | Precipitazioni (`→ mm/h`) | Vento (`→ km/h`) | Passo nativo → Griglia `1h` |
+| Provider | Timestamp sorgente | Fuso orario sorgente | Temperatura (`→ °C`) | Precipitazioni (`→ mm` nell'ora) | Vento (`→ km/h`) | Passo nativo → Griglia `1h` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Open-Meteo** | `hourly.time[i]` | Locale (`timezone`) | `temperature_2m` (`× 1`) | `precipitation` (`× 1`) | `wind_speed_10m` (`× 1`) | `1h` → Diretto |
-| **MET Norway** | `timeseries[i].time` | UTC (`Z`) | `air_temperature` (`× 1`) | `next_1_hours...precipitation_amount` (`× 1`) | `wind_speed × 3.6` | `1h` (fino a ~60h), poi `6h` (`/ 6` per pioggia) |
-| **Visual Crossing** | `day.datetime` + `hour.datetime` | Locale (`timezone`) | `temp` (`× 1`) | `precip or 0.0` (`× 1`) | `windspeed` (`× 1`) | `1h` → Diretto |
+| **MET Norway** | `timeseries[i].time` | UTC (`Z`) | `air_temperature` (`× 1`) | `next_1_hours...precipitation_amount` (`× 1`, istante `t+1h`) | `wind_speed × 3.6` | `1h` (fino a ~60h), poi `6h` → interpolazione lineare (temperatura, vento) |
+| **Visual Crossing** | `day.datetime` + `hour.datetime` | Locale (`timezone`) | `temp` (`× 1`) | `precip` (`null` → dato mancante) | `windspeed` (`× 1`) | `1h` → Diretto |
 | **WeatherAPI.com** | `hour.time` (`" "` → `"T"`) | Locale (`location.tz_id`) | `temp_c` (`× 1`) | `precip_mm` (`× 1`) | `wind_kph` (`× 1`) | `1h` → Diretto (max ~62h future) |
-| **OpenWeatherMap** | `dt` (Unix) / `dt_txt` | UTC | `main.temp` (`× 1`) | `rain.get("3h", 0.0) / 3` | `wind.speed × 3.6` | `3h` → Allineamento/interpolazione su griglia `1h` |
+| **OpenWeatherMap** | `dt` (Unix) / `dt_txt` | UTC | `main.temp` (`× 1`) | `(rain.3h + snow.3h) / 3` su `dt−2h … dt` (assente → `0.0`) | `wind.speed × 3.6` | `3h` → interpolazione lineare (temperatura, vento) |
+
+---
+
+## 5. Regole di allineamento sulla griglia oraria comune
+
+Le fonti differiscono per passo temporale e per convenzione di riferimento delle precipitazioni. Le regole seguenti sono quelle decise nell'ADR-004 (§6); la colonna *Responsabile* indica il componente che le applica:
+
+| Situazione | Variabili | Regola | Responsabile |
+| :--- | :--- | :--- | :--- |
+| Passo orario nativo | tutte | Nessun ricampionamento | — |
+| Passo di 3 h (OpenWeatherMap) o 6 h (MET Norway oltre ~60h) | temperatura, vento | **Interpolazione lineare** tra i due istanti noti più vicini: v(t) = v(t₀) + (v(t₁) − v(t₀)) · (t − t₀) / (t₁ − t₀). Esempio: 4 °C alle 00 e 7 °C alle 03 → 5 °C alle 01 e 6 °C alle 02 | `Normalizzazione` |
+| Passo di 3 h o 6 h | precipitazioni | **Ripartizione uniforme** dell'accumulo sulle ore della finestra (`/ 3` o `/ 6`) | Adattatore |
+| Precipitazione riferita all'ora successiva (MET Norway) | precipitazioni | Traslazione all'istante `t+1h`, per uniformarsi alla convenzione "ora precedente" di Open-Meteo | Adattatore |
+| Istante non coperto dalla fonte (es. WeatherAPI oltre ~62h) | tutte | Valore **mancante** (`None`): la fonte è esclusa dalle statistiche di quell'istante, senza estrapolazione | `Normalizzazione` |
+
+L'interpolazione lineare e la ripartizione uniforme sono approssimazioni: introducono un errore che va considerato nel confronto tra fonti con passo nativo orario e fonti con passo più ampio. Per questo i valori così ottenuti sono marcati come **stimati** (`SerieGrezza.stimati`, `SerieTemporale.stimati`) e il confronto tra fonti (R-03) li distingue da quelli forniti direttamente.
+
+---
+
+## 6. Configurazione delle credenziali (`.env`)
+
+Le API key e gli identificativi richiesti dai provider sono letti dalle variabili d'ambiente definite nel file `.env` (escluso da Git). Il file `.env.example` versionato deve elencarle senza valori:
+
+```dotenv
+# Credenziali delle API meteorologiche (NF-02: mai versionare i valori reali)
+VISUAL_CROSSING_API_KEY=
+WEATHERAPI_KEY=
+OPENWEATHER_API_KEY=
+
+# Identificativo obbligatorio per MET Norway (Terms of Service)
+MET_NORWAY_USER_AGENT=WeatherAggregator/1.0 (https://github.com/Algeri4/Weather-Aggregator)
+```
+
+---
+
+## 7. Attribuzioni da riportare nell'interfaccia (`V-02`)
+
+Le attribuzioni richieste dalle licenze devono comparire nella pagina dei risultati per ciascuna fonte utilizzata:
+
+- *Weather data by Open-Meteo.com* (CC BY 4.0) — anche per il servizio di geocoding
+- *Data from MET Norway* (CC BY 4.0 / NLOD 2.0)
+- *Powered by Visual Crossing Weather*
+- *Powered by WeatherAPI.com*
+- *Weather data provided by OpenWeather* (ODbL)

@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 
 from domain.modello import Variabile
 
+
 class ICache(ABC):
     """Porta verso il meccanismo di caching implementato dall'infrastruttura."""
 

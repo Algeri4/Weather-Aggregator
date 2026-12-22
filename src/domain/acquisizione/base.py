@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 from domain.modello import SerieGrezza, Variabile
 
+
 class ErroreSorgenteMeteo(Exception):
     """Errore sollevato quando una fonte meteo esterna fallisce o va in timeout."""
 

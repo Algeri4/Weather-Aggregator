@@ -156,4 +156,3 @@ def _leggi_parametri(request: HttpRequest) -> tuple[Localita, Variabile, int, in
     nome = request.GET.get("nome", "").strip() or f"{lat:.4f}, {lon:.4f}"
     localita = Localita(nome=nome, regione="", paese="", latitudine=lat, longitudine=lon)
     return localita, variabile, inizio_ore, durata_ore
-    

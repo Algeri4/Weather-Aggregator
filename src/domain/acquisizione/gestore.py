@@ -7,6 +7,7 @@ from domain.modello import IntervalloTemporale, Localita, SerieGrezza, SerieTemp
 from domain.normalizzazione import ErroreNormalizzazione, INormalizzazione
 from domain.porte import ICache, IConfigurazione
 
+
 @dataclass(frozen=True)
 class EsitoAcquisizione:
     """Serie allineate delle fonti disponibili e fonti che non hanno risposto."""

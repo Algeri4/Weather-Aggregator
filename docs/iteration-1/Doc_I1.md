@@ -18,10 +18,10 @@ L'iterazione comprende inoltre l'inizializzazione del progetto Django e la confi
 
 | ID | Descrizione sintetica | Priorità | Responsabile | Dipendenze |
 |---|---|---|---|---|
-| R-01 | Ricerca località e geocoding (`UC1`) | Must | [da assegnare] | — |
-| R-02 | Previsione aggregata su variabile e intervallo temporale (`UC2`) | Must | [da assegnare] | R-01, R-05 |
-| R-03 | Confronto tabellare e grafico tra le singole fonti (`UC3`) | Must | [da assegnare] | R-02 |
-| R-04 | Indice di concordanza e rilevamento delle previsioni anomale (`UC4`) | Must | [da assegnare] | R-02 |
+| R-01 | Ricerca località e geocoding (`UC1`) | Must | Algeri | — |
+| R-02 | Previsione aggregata su variabile e intervallo temporale (`UC2`) | Must | Bertoli | R-01, R-05 |
+| R-03 | Confronto tabellare e grafico tra le singole fonti (`UC3`) | Must | Fiorentini | R-02 |
+| R-04 | Indice di concordanza e rilevamento delle previsioni anomale (`UC4`) | Must | Magli | R-02 |
 | R-05 | Caching delle risposte e fallback su errori/timeout delle fonti | Should | [da assegnare] | — |
 | NF-01 | Prestazioni e tempi di risposta | Must | [da assegnare] | R-02, R-05 |
 | NF-03 | Portabilità e riproducibilità con Docker Compose | Must | [da assegnare] | V-05 |
@@ -34,7 +34,7 @@ I criteri di accettazione di ciascun requisito sono riportati in [`requisiti.md`
 ### 2.2 Ambito dell'incremento
 
 - **Variabili meteorologiche:** temperatura (°C), precipitazioni (mm) e velocità del vento (km/h), con orizzonte di previsione di 72 ore a passo orario.
-- **Fonti meteorologiche:** Open-Meteo, MET Norway, OpenWeatherMap e Visual Crossing, verificate nell'iterazione 0 (V-02).
+- **Fonti meteorologiche:** Open-Meteo, MET Norway, Visual Crossing, WeatherAPI.com e OpenWeatherMap, verificate con una chiamata di prova per fonte (V-02).
 
 ### 2.3 Rischi
 
@@ -42,7 +42,8 @@ I criteri di accettazione di ciascun requisito sono riportati in [`requisiti.md`
 |---|---|
 | Limiti di utilizzo dei piani gratuiti delle API | Cache delle risposte con TTL configurabile (R-05) |
 | Indisponibilità o lentezza di una fonte | Timeout di 3 s per adattatore ed esclusione della fonte dal calcolo corrente (NF-01, R-05) |
-| Eterogeneità dei formati delle risposte JSON | Un adattatore per fonte e normalizzazione centralizzata |
+| Eterogeneità dei formati delle risposte JSON | Un adattatore per fonte con formato di uscita comune `SerieGrezza` e normalizzazione centralizzata (ADR-004) |
+| Passo temporale diverso tra le fonti (OpenWeatherMap 3 h, MET Norway fino a 6 h) | Interpolazione lineare di temperatura e vento e ripartizione uniforme delle precipitazioni cumulate, con marcatura dei valori stimati (ADR-004) |
 | Ampiezza dell'incremento (cinque requisiti funzionali) | Sviluppo nell'ordine delle dipendenze: R-01 → R-05 → R-02 → R-03 → R-04 |
 
 ## 3. Design
@@ -53,13 +54,13 @@ I criteri di accettazione di ciascun requisito sono riportati in [`requisiti.md`
 
 Il dominio è organizzato nei moduli di `src/domain/`:
 
-- `modello.py`: classi di dati (`Localita`, `Variabile`, `IntervalloTemporale`, `SerieGrezza`, `SerieTemporale`, `Statistiche`, `Anomalia`, `RisultatoIstante`, `PrevisioneAggregata`);
-- `porte.py`: interfacce verso l'infrastruttura (`ICache`, `IConfigurazione`), implementate dall'applicazione Django;
+- `modello/`: classi di dati (`Localita`, `Variabile`, `IntervalloTemporale`, `SerieGrezza`, `SerieTemporale`, `Statistiche`, `Anomalia`, `RisultatoIstante`, `PrevisioneAggregata`);
+- `porte/`: interfacce verso l'infrastruttura (`ICache`, `IConfigurazione`), implementate dall'applicazione Django;
 - `servizio_previsioni.py`, `localizzazione/`, `acquisizione/`, `normalizzazione/`, `analisi/`: un'interfaccia e la relativa implementazione per ciascun componente del diagramma dei componenti.
 
 ### 3.2 Pattern adottati
 
-- **Adapter:** ogni fonte meteorologica è integrata da un adattatore che implementa l'interfaccia comune `IFonteMeteo` (`AdattatoreOpenMeteo`, `AdattatoreMetNorway`, `AdattatoreOpenWeatherMap`, `AdattatoreVisualCrossing`). L'aggiunta di una nuova fonte richiede solo un nuovo adattatore (RNF-02). Ogni modello di Open-Meteo è gestito come una fonte distinta tramite l'attributo `modello` dell'adattatore.
+- **Adapter (ADR-004):** ogni fonte meteorologica è integrata da un adattatore che estende la classe astratta `AdattatoreMeteo` (`OpenMeteoAdapter`, `MetNorwayAdapter`, `VisualCrossingAdapter`, `WeatherApiAdapter`, `OpenWeatherMapAdapter`). Il metodo `scarica_previsione(lat, lon)` esegue una sola chiamata HTTP e restituisce una `SerieGrezza` per ciascuna variabile, con timestamp in UTC e unità della fonte dichiarata; le conversioni di unità e l'allineamento sulla griglia oraria sono a carico della `Normalizzazione`. L'aggiunta di una nuova fonte richiede solo un nuovo adattatore (RNF-02).
 - **Strategy:** il rilevamento delle previsioni anomale è delegato all'interfaccia `IRilevatoreAnomalie`, con implementazioni intercambiabili (`RilevatoreZScore`, `RilevatoreMAD`), così da poter confrontare metodi diversi.
 
 ### 3.3 Diagramma dei componenti aggiornato
@@ -87,7 +88,7 @@ Lo scenario S-02 evidenzia il comportamento in caso di cache valida, il ciclo di
 
 | ID | Titolo | Stato |
 |---|---|---|
-| ADR-004 | Adozione del pattern Adapter per l'integrazione delle fonti meteorologiche | [da redigere] |
+| [ADR-004](adr/ADR-004-contratto-comune-adattatori.md) | Pattern Adapter e contratto comune `SerieGrezza` per le fonti meteorologiche | Accepted |
 
 ## 4. Design degli algoritmi
 

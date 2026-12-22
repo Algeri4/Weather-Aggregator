@@ -1,3 +1,18 @@
+@startuml class_diagram
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam ArrowColor #A80036
+skinparam class {
+  BackgroundColor #FEFECE
+  BorderColor #A80036
+}
+skinparam package {
+  BorderColor #A80036
+}
+left to right direction
+title Weather-Aggregator — Diagramma delle classi del dominio (Iterazione 1)
+
 package "domain.servizio_previsioni" {
   interface IPrevisioni {
     + cerca_localita(nome: str): list[Localita]
@@ -8,9 +23,10 @@ package "domain.servizio_previsioni" {
 
 package "domain.localizzazione" {
   interface ILocalita {
-    + cerca(nome: str): list[Localita]
+    + cerca_localita(nome: str): list[Localita]
   }
-  class GeocoderOpenMeteo
+  class OpenMeteoGeocoding
+  class ErroreGeocoding <<exception>>
 }
 
 package "domain.acquisizione" {
@@ -22,18 +38,19 @@ package "domain.acquisizione" {
     + fonti_non_disponibili: list[str]
   }
   class GestoreAcquisizione
-  interface IFonteMeteo <<Adapter target>> {
-    + nome: str
+  abstract class AdattatoreMeteo <<Adapter target>> {
+    + nome_fonte: str
     + attribuzione: str
-    + scarica(localita: Localita, variabile: Variabile, intervallo: IntervalloTemporale): SerieGrezza
+    + scarica_previsione(lat: float, lon: float): list[SerieGrezza]
+    # {abstract} _scarica_json(lat: float, lon: float): dict
+    # {abstract} _converti(dati: dict): list[SerieGrezza]
   }
-  class AdattatoreOpenMeteo {
-    + modello: str
-  }
-  class AdattatoreMetNorway
-  class AdattatoreOpenWeatherMap
-  class AdattatoreVisualCrossing
-  class ErroreFonte <<exception>>
+  class OpenMeteoAdapter
+  class MetNorwayAdapter
+  class VisualCrossingAdapter
+  class WeatherApiAdapter
+  class OpenWeatherMapAdapter
+  class ErroreSorgenteMeteo <<exception>>
 }
 
 package "domain.normalizzazione" {
@@ -79,11 +96,13 @@ package "domain.modello" {
     + unita(): str
   }
   class Localita <<dataclass>> {
+    + id_esterno: int
     + nome: str
-    + regione: str
-    + paese: str
     + latitudine: float
     + longitudine: float
+    + fuso_orario: str
+    + paese: str
+    + regione: str
   }
   class IntervalloTemporale <<dataclass>> {
     + inizio: datetime
@@ -95,13 +114,14 @@ package "domain.modello" {
     + fonte: str
     + variabile: Variabile
     + unita: str
-    + fuso_orario: str
     + valori: list[tuple[datetime, float | None]]
+    + stimati: frozenset[datetime]
   }
   class SerieTemporale <<dataclass>> {
     + fonte: str
     + variabile: Variabile
     + valori: dict[datetime, float | None]
+    + stimati: frozenset[datetime]
   }
   class Statistiche <<dataclass>> {
     + media: float
@@ -132,16 +152,17 @@ package "domain.modello" {
   }
 }
 
-' --- Realizzazioni
+' --- Realizzazioni e generalizzazioni
 ServizioPrevisioni ..|> IPrevisioni
-GeocoderOpenMeteo ..|> ILocalita
+OpenMeteoGeocoding ..|> ILocalita
 GestoreAcquisizione ..|> IAcquisizione
 Normalizzatore ..|> INormalizzazione
 MotoreAnalisi ..|> IAnalisi
-AdattatoreOpenMeteo ..|> IFonteMeteo
-AdattatoreMetNorway ..|> IFonteMeteo
-AdattatoreOpenWeatherMap ..|> IFonteMeteo
-AdattatoreVisualCrossing ..|> IFonteMeteo
+OpenMeteoAdapter --|> AdattatoreMeteo
+MetNorwayAdapter --|> AdattatoreMeteo
+VisualCrossingAdapter --|> AdattatoreMeteo
+WeatherApiAdapter --|> AdattatoreMeteo
+OpenWeatherMapAdapter --|> AdattatoreMeteo
 RilevatoreZScore ..|> IRilevatoreAnomalie
 RilevatoreMAD ..|> IRilevatoreAnomalie
 
@@ -149,14 +170,16 @@ RilevatoreMAD ..|> IRilevatoreAnomalie
 ServizioPrevisioni --> ILocalita
 ServizioPrevisioni --> IAcquisizione
 ServizioPrevisioni --> IAnalisi
-GeocoderOpenMeteo --> ICache
-GestoreAcquisizione "1" o-- "1..*" IFonteMeteo
+OpenMeteoGeocoding --> ICache
+OpenMeteoGeocoding ..> ErroreGeocoding : <<throws>>
+GestoreAcquisizione "1" o-- "1..*" AdattatoreMeteo
 GestoreAcquisizione --> INormalizzazione
 GestoreAcquisizione --> ICache
 GestoreAcquisizione --> IConfigurazione
 MotoreAnalisi --> IRilevatoreAnomalie
 MotoreAnalisi --> IConfigurazione
-IFonteMeteo ..> ErroreFonte : <<throws>>
+AdattatoreMeteo ..> ErroreSorgenteMeteo : <<throws>>
+AdattatoreMeteo ..> SerieGrezza : <<create>>
 
 ' --- Composizione del modello
 PrevisioneAggregata *-- "1..*" RisultatoIstante
@@ -166,7 +189,7 @@ RisultatoIstante *-- "0..*" Anomalia
 EsitoAcquisizione o-- "0..*" SerieTemporale
 
 ' --- Suggerimenti di layout (nessun significato UML)
-IPrevisioni -[hidden]-> AdattatoreOpenMeteo
+IPrevisioni -[hidden]-> AdattatoreMeteo
 ILocalita -[hidden]-> Normalizzatore
 IAcquisizione -[hidden]-> MotoreAnalisi
 INormalizzazione -[hidden]-> Localita

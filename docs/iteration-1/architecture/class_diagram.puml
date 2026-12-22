@@ -23,9 +23,9 @@ package "domain.servizio_previsioni" {
 
 package "domain.localizzazione" {
   interface ILocalita {
-    + cerca_localita(nome: str): list[Localita]
+    + cerca(nome: str): list[Localita]
   }
-  class OpenMeteoGeocoding
+  class GeocoderOpenMeteo
   class ErroreGeocoding <<exception>>
 }
 
@@ -96,13 +96,11 @@ package "domain.modello" {
     + unita(): str
   }
   class Localita <<dataclass>> {
-    + id_esterno: int
     + nome: str
+    + regione: str
+    + paese: str
     + latitudine: float
     + longitudine: float
-    + fuso_orario: str
-    + paese: str
-    + regione: str
   }
   class IntervalloTemporale <<dataclass>> {
     + inizio: datetime
@@ -154,7 +152,7 @@ package "domain.modello" {
 
 ' --- Realizzazioni e generalizzazioni
 ServizioPrevisioni ..|> IPrevisioni
-OpenMeteoGeocoding ..|> ILocalita
+GeocoderOpenMeteo ..|> ILocalita
 GestoreAcquisizione ..|> IAcquisizione
 Normalizzatore ..|> INormalizzazione
 MotoreAnalisi ..|> IAnalisi
@@ -170,8 +168,8 @@ RilevatoreMAD ..|> IRilevatoreAnomalie
 ServizioPrevisioni --> ILocalita
 ServizioPrevisioni --> IAcquisizione
 ServizioPrevisioni --> IAnalisi
-OpenMeteoGeocoding --> ICache
-OpenMeteoGeocoding ..> ErroreGeocoding : <<throws>>
+GeocoderOpenMeteo --> ICache
+GeocoderOpenMeteo ..> ErroreGeocoding : <<throws>>
 GestoreAcquisizione "1" o-- "1..*" AdattatoreMeteo
 GestoreAcquisizione --> INormalizzazione
 GestoreAcquisizione --> ICache

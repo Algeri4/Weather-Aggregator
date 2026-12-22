@@ -54,8 +54,8 @@ I criteri di accettazione di ciascun requisito sono riportati in [`requisiti.md`
 
 Il dominio è organizzato nei moduli di `src/domain/`:
 
-- `modello/`: classi di dati (`Localita`, `Variabile`, `IntervalloTemporale`, `SerieGrezza`, `SerieTemporale`, `Statistiche`, `Anomalia`, `RisultatoIstante`, `PrevisioneAggregata`);
-- `porte/`: interfacce verso l'infrastruttura (`ICache`, `IConfigurazione`), implementate dall'applicazione Django;
+- `modello.py`: classi di dati (`Localita`, `Variabile`, `IntervalloTemporale`, `SerieGrezza`, `SerieTemporale`, `Statistiche`, `Anomalia`, `RisultatoIstante`, `PrevisioneAggregata`);
+- `porte.py`: interfacce verso l'infrastruttura (`ICache`, `IConfigurazione`), implementate dall'applicazione Django;
 - `servizio_previsioni.py`, `localizzazione/`, `acquisizione/`, `normalizzazione/`, `analisi/`: un'interfaccia e la relativa implementazione per ciascun componente del diagramma dei componenti.
 
 ### 3.2 Pattern adottati

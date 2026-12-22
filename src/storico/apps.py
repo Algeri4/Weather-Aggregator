@@ -2,5 +2,5 @@ from django.apps import AppConfig
 
 
 class StoricoConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'storico'
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "storico"

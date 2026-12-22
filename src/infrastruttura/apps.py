@@ -2,5 +2,5 @@ from django.apps import AppConfig
 
 
 class InfrastrutturaConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'infrastruttura'
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "infrastruttura"

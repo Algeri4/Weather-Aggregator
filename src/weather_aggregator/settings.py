@@ -147,3 +147,17 @@ CACHES = {
         "LOCATION": "weather_cache",
     }
 }
+
+# Parametri del dominio letti da gestione.configurazione.ConfigurazioneDjango (R-02, R-05).
+WEATHER_AGGREGATOR = {
+    "FONTI_ATTIVE": [
+        "open_meteo",
+        "met_norway",
+        "visual_crossing",
+        "weatherapi",
+        "openweathermap",
+    ],
+    "PESI": {},  # pesi uniformi in iterazione 1; es. {"open_meteo": 1.5}
+    "TTL_CACHE_SECONDI": 1800,
+    "TIMEOUT_FONTE_SECONDI": 3.0,
+}

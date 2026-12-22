@@ -1,6 +1,10 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import requests
 
-from domain.acquisizione.base import AdattatoreMeteo, ErroreSorgenteMeteo
+from domain.acquisizione.base import AdattatoreMeteo, CostruttoreSerie, ErroreSorgenteMeteo
+from domain.modello import SerieGrezza, Variabile
 
 
 class OpenMeteoAdapter(AdattatoreMeteo):
@@ -12,12 +16,12 @@ class OpenMeteoAdapter(AdattatoreMeteo):
         self.forecast_days = forecast_days
         self.timeout = timeout
 
-    def scarica_previsione(self, lat: float, lon: float) -> dict:
+    def _scarica_json(self, lat: float, lon: float) -> dict:
         parametri = {
             "latitude": round(lat, 4),
             "longitude": round(lon, 4),
             "hourly": "temperature_2m,precipitation,wind_speed_10m",
-            "timezone": "auto",
+            "timezone": "GMT",
             "forecast_days": self.forecast_days,
         }
 
@@ -28,8 +32,20 @@ class OpenMeteoAdapter(AdattatoreMeteo):
         except (requests.RequestException, ValueError) as err:
             raise ErroreSorgenteMeteo("Errore durante la chiamata a Open-Meteo.") from err
 
-        return {
-            "fonte": self.nome_fonte,
-            "attribuzione": self.attribuzione,
-            "dati": dati,
-        }
+        return dati
+
+    def _converti(self, dati: dict) -> list[SerieGrezza]:
+        costruttore = CostruttoreSerie(
+            self.nome_fonte,
+            {Variabile.TEMPERATURA: "°C", Variabile.PRECIPITAZIONI: "mm", Variabile.VENTO: "km/h"},
+        )
+        # Con timezone=GMT gli orari sono già in UTC; il campo "timezone" li rende univoci
+        # anche per risposte ottenute con un fuso diverso.
+        fuso = ZoneInfo(dati.get("timezone") or "GMT")
+        orario = dati["hourly"]
+        for i, testo in enumerate(orario["time"]):
+            istante = datetime.fromisoformat(testo).replace(tzinfo=fuso)
+            costruttore.aggiungi(Variabile.TEMPERATURA, istante, orario["temperature_2m"][i])
+            costruttore.aggiungi(Variabile.PRECIPITAZIONI, istante, orario["precipitation"][i])
+            costruttore.aggiungi(Variabile.VENTO, istante, orario["wind_speed_10m"][i])
+        return costruttore.costruisci()

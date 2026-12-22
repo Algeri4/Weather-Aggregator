@@ -5,6 +5,7 @@ import pytest
 import responses
 
 from domain.acquisizione import (
+    AdattatoreMeteo,
     ErroreSorgenteMeteo,
     MetNorwayAdapter,
     OpenMeteoAdapter,
@@ -30,8 +31,8 @@ def test_open_meteo_adapter():
     adapter = OpenMeteoAdapter()
     risultato = adapter.scarica_previsione(LAT_BERGAMO, LON_BERGAMO)
 
-    assert risultato["fonte"] == "open_meteo"
-    assert "hourly" in risultato["dati"]
+    assert {s.fonte for s in risultato} == {"open_meteo"}
+    assert len(risultato) == 3
 
 
 @responses.activate
@@ -42,8 +43,7 @@ def test_met_norway_adapter_invia_user_agent():
     adapter = MetNorwayAdapter()
     risultato = adapter.scarica_previsione(LAT_BERGAMO, LON_BERGAMO)
 
-    assert risultato["fonte"] == "met_norway"
-    assert "properties" in risultato["dati"]
+    assert {s.fonte for s in risultato} == {"met_norway"}
     assert responses.calls[0].request.headers["User-Agent"] == MetNorwayAdapter.USER_AGENT
 
 
@@ -56,8 +56,7 @@ def test_visual_crossing_adapter():
     adapter = VisualCrossingAdapter(api_key="chiave-finta")
     risultato = adapter.scarica_previsione(LAT_BERGAMO, LON_BERGAMO)
 
-    assert risultato["fonte"] == "visual_crossing"
-    assert "days" in risultato["dati"]
+    assert {s.fonte for s in risultato} == {"visual_crossing"}
 
 
 @responses.activate
@@ -68,8 +67,7 @@ def test_weatherapi_adapter():
     adapter = WeatherApiAdapter(api_key="chiave-finta")
     risultato = adapter.scarica_previsione(LAT_BERGAMO, LON_BERGAMO)
 
-    assert risultato["fonte"] == "weatherapi"
-    assert "forecast" in risultato["dati"]
+    assert {s.fonte for s in risultato} == {"weatherapi"}
 
 
 @responses.activate
@@ -80,8 +78,7 @@ def test_openweathermap_adapter():
     adapter = OpenWeatherMapAdapter(api_key="chiave-finta")
     risultato = adapter.scarica_previsione(LAT_BERGAMO, LON_BERGAMO)
 
-    assert risultato["fonte"] == "openweathermap"
-    assert "list" in risultato["dati"]
+    assert {s.fonte for s in risultato} == {"openweathermap"}
 
 
 def test_errore_se_api_key_vuota():
@@ -102,3 +99,16 @@ def test_errore_http_adapter():
     adapter = OpenMeteoAdapter()
     with pytest.raises(ErroreSorgenteMeteo):
         adapter.scarica_previsione(LAT_BERGAMO, LON_BERGAMO)
+
+
+@responses.activate
+def test_risposta_malformata_diventa_errore_sorgente():
+    responses.add(responses.GET, OpenMeteoAdapter.BASE_URL, json={"inattesa": 1}, status=200)
+
+    with pytest.raises(ErroreSorgenteMeteo):
+        OpenMeteoAdapter().scarica_previsione(LAT_BERGAMO, LON_BERGAMO)
+
+
+def test_classe_base_non_implementata():
+    with pytest.raises(NotImplementedError):
+        AdattatoreMeteo().scarica_previsione(LAT_BERGAMO, LON_BERGAMO)

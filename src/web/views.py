@@ -1,14 +1,52 @@
+import os
+
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.utils import timezone
+from dotenv import load_dotenv
 
+from domain.acquisizione import (
+    GestoreAcquisizione,
+    MetNorwayAdapter,
+    OpenMeteoAdapter,
+    OpenWeatherMapAdapter,
+    VisualCrossingAdapter,
+    WeatherApiAdapter,
+)
+from domain.analisi import MotoreAnalisi
 from domain.localizzazione import ErroreGeocoding, GeocoderOpenMeteo
-from domain.servizio_previsioni import ServizioPrevisioni
+from domain.modello import ErroreIntervallo, IntervalloTemporale, Localita, Variabile
+from domain.normalizzazione import Normalizzatore
+from domain.servizio_previsioni import ErroreFontiInsufficienti, ServizioPrevisioni
+from gestione.configurazione import ConfigurazioneDjango
 from infrastruttura.cache import CacheDjango
+
+# Chiavi API delle fonti dal file .env nella root del repository (NF-02: mai versionato).
+# Caricate qui e non in settings.py: le variabili POSTGRES_* del .env servono solo ai
+# container Docker e non devono far passare a PostgreSQL l'esecuzione locale e i test.
+load_dotenv(settings.BASE_DIR.parent / ".env")
 
 
 def _costruisci_servizio() -> ServizioPrevisioni:
-    geocoder = GeocoderOpenMeteo(cache=CacheDjango())
-    return ServizioPrevisioni(localizzazione=geocoder)
+    """Composizione delle dipendenze: le implementazioni Django delle porte vengono
+    passate al dominio, che resta indipendente dal framework (ADR-001)."""
+    cache = CacheDjango()
+    configurazione = ConfigurazioneDjango()
+    timeout = configurazione.timeout_fonte_secondi()
+    adattatori = [
+        OpenMeteoAdapter(timeout=timeout),
+        MetNorwayAdapter(timeout=timeout),
+        VisualCrossingAdapter(api_key=os.getenv("VISUAL_CROSSING_API_KEY", ""), timeout=timeout),
+        WeatherApiAdapter(api_key=os.getenv("WEATHERAPI_KEY", ""), timeout=timeout),
+        OpenWeatherMapAdapter(api_key=os.getenv("OPENWEATHER_API_KEY", ""), timeout=timeout),
+    ]
+    acquisizione = GestoreAcquisizione(adattatori, Normalizzatore(), cache, configurazione)
+    return ServizioPrevisioni(
+        localizzazione=GeocoderOpenMeteo(cache=cache),
+        acquisizione=acquisizione,
+        analisi=MotoreAnalisi(configurazione),
+    )
 
 
 def cerca_localita(request: HttpRequest) -> HttpResponse:
@@ -46,3 +84,75 @@ def _risposta_ricerca(
     if not risultati:
         contesto["messaggio"] = "Località non trovata."
     return render(request, "web/cerca.html", contesto)
+
+
+DURATE_ORE = [6, 12, 24, 48, 72]
+INIZI_ORE = [0, 6, 12, 24, 48]
+
+
+class ParametriNonValidi(ValueError):
+    """Parametri della richiesta di previsione mancanti o non validi."""
+
+
+def previsione(request: HttpRequest) -> HttpResponse:
+    """Previsione aggregata per variabile e intervallo temporale (R-02, scenario S-02)."""
+    contesto: dict[str, object] = {
+        "variabili": list(Variabile),
+        "durate": DURATE_ORE,
+        "inizi": INIZI_ORE,
+        "previsione": None,
+        "messaggio": None,
+    }
+    try:
+        localita, variabile, inizio_ore, durata_ore = _leggi_parametri(request)
+    except ParametriNonValidi as err:
+        contesto["messaggio"] = str(err)
+        return render(request, "web/previsione.html", contesto, status=400)
+
+    contesto.update(
+        {
+            "localita": localita,
+            "variabile": variabile,
+            "inizio_ore": inizio_ore,
+            "durata_ore": durata_ore,
+        }
+    )
+    try:
+        intervallo = IntervalloTemporale.da_ore(timezone.now(), inizio_ore, durata_ore)
+    except ErroreIntervallo as err:
+        contesto["messaggio"] = str(err)
+        return render(request, "web/previsione.html", contesto, status=400)
+
+    try:
+        contesto["previsione"] = _costruisci_servizio().ottieni_previsione(
+            localita, variabile, intervallo
+        )
+    except ErroreFontiInsufficienti as err:
+        contesto["messaggio"] = (
+            "Meno di due fonti meteorologiche hanno fornito dati per l'intervallo scelto."
+        )
+        contesto["fonti_non_disponibili"] = err.fonti_non_disponibili
+        return render(request, "web/previsione.html", contesto, status=503)
+    return render(request, "web/previsione.html", contesto)
+
+
+def _leggi_parametri(request: HttpRequest) -> tuple[Localita, Variabile, int, int]:
+    try:
+        lat = float(request.GET["lat"])
+        lon = float(request.GET["lon"])
+    except (KeyError, ValueError) as err:
+        raise ParametriNonValidi("Coordinate della località mancanti o non valide.") from err
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ParametriNonValidi("Coordinate della località fuori dall'intervallo ammesso.")
+    try:
+        variabile = Variabile(request.GET.get("variabile", Variabile.TEMPERATURA.value))
+    except ValueError as err:
+        raise ParametriNonValidi("Variabile meteorologica non valida.") from err
+    try:
+        inizio_ore = int(request.GET.get("inizio", 0))
+        durata_ore = int(request.GET.get("durata", 24))
+    except ValueError as err:
+        raise ParametriNonValidi("Intervallo temporale non valido.") from err
+    nome = request.GET.get("nome", "").strip() or f"{lat:.4f}, {lon:.4f}"
+    localita = Localita(nome=nome, regione="", paese="", latitudine=lat, longitudine=lon)
+    return localita, variabile, inizio_ore, durata_ore

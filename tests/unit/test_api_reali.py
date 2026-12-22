@@ -34,39 +34,22 @@ def test_flusso_completo_api_reali():
     # 1. Chiamata reale al Geocoding per ottenere le coordinate di Bergamo
     geocoding = GeocoderOpenMeteo(cache=_CacheVuota(), timeout=5.0)
     localita_trovate = geocoding.cerca("Bergamo")
-    localita_trovate = geocoding.cerca_localita("Bergamo")
     assert len(localita_trovate) > 0
 
     bergamo = localita_trovate[0]
     lat = bergamo.latitudine
     lon = bergamo.longitudine
 
-    # 2. Chiamate reali alle 5 API meteo usando le coordinate appena trovate
-    dati_open_meteo = OpenMeteoAdapter(timeout=5.0).scarica_previsione(lat, lon)
-    assert "hourly" in dati_open_meteo["dati"]
-    assert "temperature_2m" in dati_open_meteo["dati"]["hourly"]
-
-    dati_met_norway = MetNorwayAdapter(timeout=5.0).scarica_previsione(lat, lon)
-    assert "properties" in dati_met_norway["dati"]
-    assert "timeseries" in dati_met_norway["dati"]["properties"]
-
-    dati_visual_crossing = VisualCrossingAdapter(
-        api_key=vc_key,
-        timeout=5.0,
-    ).scarica_previsione(lat, lon)
-    assert "days" in dati_visual_crossing["dati"]
-    assert len(dati_visual_crossing["dati"]["days"]) > 0
-
-    dati_weatherapi = WeatherApiAdapter(
-        api_key=wa_key,
-        timeout=5.0,
-    ).scarica_previsione(lat, lon)
-    assert "forecast" in dati_weatherapi["dati"]
-    assert "forecastday" in dati_weatherapi["dati"]["forecast"]
-
-    dati_openweather = OpenWeatherMapAdapter(
-        api_key=ow_key,
-        timeout=5.0,
-    ).scarica_previsione(lat, lon)
-    assert "list" in dati_openweather["dati"]
-    assert len(dati_openweather["dati"]["list"]) > 0
+    # 2. Chiamate reali alle 5 API meteo: ogni adattatore restituisce 3 SerieGrezza (ADR-004)
+    adattatori = [
+        OpenMeteoAdapter(timeout=5.0),
+        MetNorwayAdapter(timeout=5.0),
+        VisualCrossingAdapter(api_key=vc_key, timeout=5.0),
+        WeatherApiAdapter(api_key=wa_key, timeout=5.0),
+        OpenWeatherMapAdapter(api_key=ow_key, timeout=5.0),
+    ]
+    for adattatore in adattatori:
+        serie = adattatore.scarica_previsione(lat, lon)
+        assert len(serie) == 3, adattatore.nome_fonte
+        assert all(s.valori for s in serie), adattatore.nome_fonte
+        assert all(t.tzinfo is not None for s in serie for t, _ in s.valori)

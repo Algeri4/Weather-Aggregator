@@ -96,7 +96,7 @@
             <li>
               <a
                 class="risultato"
-                href="/previsione?lat={{ loc.latitudine|unlocalize }}&amp;lon={{ loc.longitudine|unlocalize }}"
+                href="/previsione?lat={{ loc.latitudine|unlocalize }}&amp;lon={{ loc.longitudine|unlocalize }}&amp;nome={{ loc.nome|urlencode }}"
               >
                 <strong>{{ loc.nome }}</strong>{% if loc.regione %}, {{ loc.regione }}{% endif %}{% if loc.paese %} ({{ loc.paese }}){% endif %}
                 — <span>{{ loc.latitudine|unlocalize }}, {{ loc.longitudine|unlocalize }}</span>

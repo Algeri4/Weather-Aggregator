@@ -1,7 +1,7 @@
 # Iterazione 0
 
 **Progetto:** Weather Aggregator\
-**Team:** Algeri Nicola, Bertoli Marco\
+**Team:** Algeri Nicola, Bertoli Marco, Fiorentini Davide, Magli Federico\
 **Corso:** Progettazione, Algoritmi e Computabilità (a.a. 2026/27)
 
 ---

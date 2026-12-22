@@ -6,6 +6,8 @@
 |---|---|
 | Algeri Nicola | 1092461 |
 | Bertoli Marco | 1092563 |
+| Fiorentini Davide | 1091979 |
+| Magli Federico | 1093980 |
 
 ---
 

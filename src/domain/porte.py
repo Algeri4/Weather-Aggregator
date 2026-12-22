@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+from domain.modello import Variabile
 
 class ICache(ABC):
     """Porta verso il meccanismo di caching implementato dall'infrastruttura."""
@@ -11,3 +12,23 @@ class ICache(ABC):
     @abstractmethod
     def scrivi(self, chiave: str, valore: object, ttl_secondi: int) -> None:
         """Memorizza un valore in cache con il tempo di validità indicato in secondi."""
+
+
+class IConfigurazione(ABC):
+    """Porta verso i parametri di funzionamento, gestiti dall'app Django `gestione`."""
+
+    @abstractmethod
+    def fonti_attive(self) -> list[str]:
+        """Nomi delle fonti meteorologiche da interrogare (`AdattatoreMeteo.nome_fonte`)."""
+
+    @abstractmethod
+    def peso(self, fonte: str, variabile: Variabile) -> float:
+        """Peso della fonte nella media pesata per la variabile indicata (R-02)."""
+
+    @abstractmethod
+    def ttl_cache_secondi(self) -> int:
+        """Durata di validità in cache delle previsioni scaricate (R-05)."""
+
+    @abstractmethod
+    def timeout_fonte_secondi(self) -> float:
+        """Tempo massimo di attesa della risposta di una fonte (NF-01)."""

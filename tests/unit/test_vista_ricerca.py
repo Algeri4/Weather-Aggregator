@@ -58,7 +58,7 @@ def test_cerca_valida_mostra_risultati_link_e_usa_cache():
     assert "Bergamo" in html
     assert "Lombardia" in html
     assert "Italia" in html
-    assert 'href="/previsione?lat=45.69601&amp;lon=9.66721"' in html
+    assert 'href="/previsione?lat=45.69601&amp;lon=9.66721&amp;nome=Bergamo"' in html
     assert "Weather data by Open-Meteo.com" in html
     assert len(responses.calls) == 1
 

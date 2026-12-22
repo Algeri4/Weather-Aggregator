@@ -1,8 +1,10 @@
 import os
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
+from dotenv import load_dotenv
 
 from domain.acquisizione import (
     GestoreAcquisizione,
@@ -19,6 +21,11 @@ from domain.normalizzazione import Normalizzatore
 from domain.servizio_previsioni import ErroreFontiInsufficienti, ServizioPrevisioni
 from gestione.configurazione import ConfigurazioneDjango
 from infrastruttura.cache import CacheDjango
+
+# Chiavi API delle fonti dal file .env nella root del repository (NF-02: mai versionato).
+# Caricate qui e non in settings.py: le variabili POSTGRES_* del .env servono solo ai
+# container Docker e non devono far passare a PostgreSQL l'esecuzione locale e i test.
+load_dotenv(settings.BASE_DIR.parent / ".env")
 
 
 def _costruisci_servizio() -> ServizioPrevisioni:
@@ -149,3 +156,4 @@ def _leggi_parametri(request: HttpRequest) -> tuple[Localita, Variabile, int, in
     nome = request.GET.get("nome", "").strip() or f"{lat:.4f}, {lon:.4f}"
     localita = Localita(nome=nome, regione="", paese="", latitudine=lat, longitudine=lon)
     return localita, variabile, inizio_ore, durata_ore
+    

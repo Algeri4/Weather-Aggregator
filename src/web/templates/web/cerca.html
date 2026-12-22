@@ -1,0 +1,115 @@
+{% load l10n %}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather Aggregator — Cerca località</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 720px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      color: #1f2937;
+    }
+    form {
+      display: flex;
+      gap: 0.5rem;
+      margin: 1rem 0 1.5rem;
+    }
+    input[type="search"] {
+      flex: 1;
+      padding: 0.6rem 0.8rem;
+      font-size: 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    button {
+      padding: 0.6rem 1.2rem;
+      font-size: 1rem;
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .avviso {
+      padding: 0.75rem 1rem;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 0.6rem;
+    }
+    .risultato {
+      display: block;
+      padding: 0.75rem 1rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .risultato:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    footer {
+      margin-top: 2.5rem;
+      font-size: 0.875rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Weather Aggregator</h1>
+    <p>Cerca una località e seleziona il risultato esatto per ottenere le coordinate.</p>
+
+    <form action="/cerca" method="get">
+      <input
+        id="q"
+        name="q"
+        type="search"
+        aria-label="Località"
+        value="{{ query }}"
+        placeholder="Es. Bergamo, Roma, Milano..."
+      >
+      <button type="submit">Cerca</button>
+    </form>
+
+    {% if messaggio %}
+      <p class="avviso" role="alert">{{ messaggio }}</p>
+    {% endif %}
+
+    {% if risultati %}
+      <section aria-label="Risultati ricerca">
+        <h2>Risultati trovati</h2>
+        <ul>
+          {% for loc in risultati %}
+            <li>
+              <a
+                class="risultato"
+                href="/previsione?lat={{ loc.latitudine|unlocalize }}&amp;lon={{ loc.longitudine|unlocalize }}"
+              >
+                <strong>{{ loc.nome }}</strong>{% if loc.regione %}, {{ loc.regione }}{% endif %}{% if loc.paese %} ({{ loc.paese }}){% endif %}
+                — <span>{{ loc.latitudine|unlocalize }}, {{ loc.longitudine|unlocalize }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </main>
+
+  <footer>
+    <p>{{ attribuzione }}</p>
+  </footer>
+</body>
+</html>

@@ -10,7 +10,16 @@ from domain.acquisizione import (
     VisualCrossingAdapter,
     WeatherApiAdapter,
 )
-from domain.localizzazione import OpenMeteoGeocoding
+from domain.localizzazione import GeocoderOpenMeteo
+from domain.porte import ICache
+
+
+class _CacheVuota(ICache):
+    def leggi(self, chiave: str) -> object | None:
+        return None
+
+    def scrivi(self, chiave: str, valore: object, ttl_secondi: int) -> None:
+        return None
 
 
 @pytest.mark.live
@@ -23,7 +32,8 @@ def test_flusso_completo_api_reali():
     assert vc_key and wa_key and ow_key, "Inserisci le 3 API key nel file .env"
 
     # 1. Chiamata reale al Geocoding per ottenere le coordinate di Bergamo
-    geocoding = OpenMeteoGeocoding(timeout=5.0)
+    geocoding = GeocoderOpenMeteo(cache=_CacheVuota(), timeout=5.0)
+    localita_trovate = geocoding.cerca("Bergamo")
     localita_trovate = geocoding.cerca_localita("Bergamo")
     assert len(localita_trovate) > 0
 

@@ -1,0 +1,179 @@
+{% load l10n %}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather Aggregator — Previsione aggregata</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      color: #1f2937;
+    }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: flex-end;
+      margin: 1rem 0 1.5rem;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.875rem;
+      gap: 0.25rem;
+    }
+    select {
+      padding: 0.5rem 0.6rem;
+      font-size: 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    button {
+      padding: 0.6rem 1.2rem;
+      font-size: 1rem;
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .avviso {
+      padding: 0.75rem 1rem;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 0.4rem 0.6rem;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: right;
+    }
+    th:first-child, td:first-child {
+      text-align: left;
+    }
+    thead th {
+      background: #f1f5f9;
+    }
+    .nota {
+      font-size: 0.875rem;
+      color: #64748b;
+    }
+    footer {
+      margin-top: 2.5rem;
+      font-size: 0.875rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="/">← Nuova ricerca</a></p>
+    <h1>Previsione aggregata</h1>
+    {% if localita %}
+      <p>
+        <strong>{{ localita.nome }}</strong>
+        — {{ localita.latitudine|unlocalize }}, {{ localita.longitudine|unlocalize }}
+      </p>
+      <form action="/previsione" method="get">
+        <input type="hidden" name="lat" value="{{ localita.latitudine|unlocalize }}">
+        <input type="hidden" name="lon" value="{{ localita.longitudine|unlocalize }}">
+        <input type="hidden" name="nome" value="{{ localita.nome }}">
+        <label>
+          Variabile
+          <select name="variabile">
+            {% for v in variabili %}
+              <option value="{{ v.value }}" {% if v == variabile %}selected{% endif %}>{{ v.etichetta }} [{{ v.unita }}]</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Inizio
+          <select name="inizio">
+            {% for ore in inizi %}
+              <option value="{{ ore }}" {% if ore == inizio_ore %}selected{% endif %}>{% if ore == 0 %}da ora{% else %}tra {{ ore }} h{% endif %}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Durata
+          <select name="durata">
+            {% for ore in durate %}
+              <option value="{{ ore }}" {% if ore == durata_ore %}selected{% endif %}>{{ ore }} ore</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit">Calcola</button>
+      </form>
+    {% endif %}
+
+    {% if messaggio %}
+      <p class="avviso" role="alert">{{ messaggio }}</p>
+    {% endif %}
+    {% if fonti_non_disponibili %}
+      <p class="nota">Fonti non disponibili: {{ fonti_non_disponibili|join:", " }}.</p>
+    {% endif %}
+
+    {% if previsione %}
+      <section aria-label="Previsione aggregata">
+        <h2>{{ previsione.variabile.etichetta }} [{{ previsione.variabile.unita }}]</h2>
+        <p class="nota">
+          Fonti usate: {% for s in previsione.serie %}{{ s.fonte }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+          {% if previsione.fonti_non_disponibili %}
+            Fonti non disponibili: {{ previsione.fonti_non_disponibili|join:", " }}.
+          {% endif %}
+          Orari in UTC.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Istante (UTC)</th>
+              <th scope="col">Fonti</th>
+              <th scope="col">Media</th>
+              <th scope="col">Mediana</th>
+              <th scope="col">Minimo</th>
+              <th scope="col">Massimo</th>
+              <th scope="col">Media pesata</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in previsione.risultati %}
+              <tr>
+                <td>{{ r.istante|date:"d/m H:i" }}</td>
+                <td>{{ r.fonti|length }}</td>
+                {% if r.statistiche %}
+                  <td>{{ r.statistiche.media|floatformat:1 }}</td>
+                  <td>{{ r.statistiche.mediana|floatformat:1 }}</td>
+                  <td>{{ r.statistiche.minimo|floatformat:1 }}</td>
+                  <td>{{ r.statistiche.massimo|floatformat:1 }}</td>
+                  <td>{{ r.statistiche.media_pesata|floatformat:1 }}</td>
+                {% else %}
+                  <td colspan="5" class="nota">meno di due fonti disponibili</td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="nota">
+          I valori delle fonti con passo di 3 o 6 ore sono interpolati (temperatura, vento)
+          o ripartiti in parti uguali (precipitazioni), come stabilito nell'ADR-004.
+        </p>
+      </section>
+    {% endif %}
+  </main>
+  <footer>
+    {% if previsione %}
+      {% for a in previsione.attribuzioni %}<p>{{ a }}</p>{% endfor %}
+    {% endif %}
+  </footer>
+</body>
+</html>

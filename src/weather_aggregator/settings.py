@@ -13,8 +13,13 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Variabili d'ambiente dal file .env nella root del repository (NF-02: mai versionato).
+load_dotenv(BASE_DIR.parent / ".env")
 
 
 # Quick-start development settings - unsuitable for production
@@ -146,4 +151,18 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "weather_cache",
     }
+}
+
+# Parametri del dominio letti da gestione.configurazione.ConfigurazioneDjango (R-02, R-05).
+WEATHER_AGGREGATOR = {
+    "FONTI_ATTIVE": [
+        "open_meteo",
+        "met_norway",
+        "visual_crossing",
+        "weatherapi",
+        "openweathermap",
+    ],
+    "PESI": {},  # pesi uniformi in iterazione 1; es. {"open_meteo": 1.5}
+    "TTL_CACHE_SECONDI": 1800,
+    "TIMEOUT_FONTE_SECONDI": 3.0,
 }

@@ -1,0 +1,71 @@
+<section aria-labelledby="titolo-confronto">
+  <h2 id="titolo-confronto">Confronto tra le fonti</h2>
+  <p class="nota">
+    Valori in {{ previsione.variabile.unita }}, orari in UTC.
+    * indica un valore stimato (interpolato o ripartito); n.d. un dato mancante.
+  </p>
+
+  <div class="grafico">
+    <canvas id="grafico-confronto" role="img"
+      aria-label="Andamento orario per fonte; i valori sono riportati nella tabella seguente"></canvas>
+  </div>
+  <p class="nota">Nel grafico i rombi indicano i valori stimati e le interruzioni i dati mancanti.</p>
+
+  <div class="scorrevole">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Istante (UTC)</th>
+          {% for s in previsione.serie %}<th scope="col">{{ s.fonte }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for riga in confronto.righe %}
+          <tr>
+            <td>{{ riga.istante|date:"d/m H:i" }}</td>
+            {% for c in riga.celle %}
+              {% if c.valore is None %}
+                <td class="mancante">n.d.</td>
+              {% else %}
+                <td>{{ c.valore|floatformat:confronto.decimali }}{% if c.stimato %}*{% endif %}</td>
+              {% endif %}
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{ confronto.grafico|json_script:"dati-confronto" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (() => {
+    if (typeof Chart === "undefined") return;
+    const dati = JSON.parse(document.getElementById("dati-confronto").textContent);
+    const colori = ["#1d4ed8", "#c2410c", "#047857", "#7e22ce", "#be123c"];
+    new Chart(document.getElementById("grafico-confronto"), {
+      type: "line",
+      data: {
+        labels: dati.etichette,
+        datasets: dati.serie.map((s, i) => ({
+          label: s.fonte,
+          data: s.valori,
+          borderColor: colori[i % colori.length],
+          backgroundColor: colori[i % colori.length],
+          borderWidth: 2,
+          pointStyle: s.stimati.map((stimato) => (stimato ? "rectRot" : "circle")),
+          pointRadius: 3,
+          spanGaps: false,
+        })),
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { usePointStyle: false } } },
+        scales: { y: { title: { display: true, text: dati.unita } } },
+      },
+    });
+  })();
+</script>

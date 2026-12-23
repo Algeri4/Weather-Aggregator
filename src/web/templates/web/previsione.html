@@ -68,6 +68,17 @@
       font-size: 0.875rem;
       color: #64748b;
     }
+    .grafico {
+      position: relative;
+      height: 22rem;
+    }
+    .scorrevole {
+      overflow-x: auto;
+    }
+    .mancante {
+      color: #64748b;
+      background: #f8fafc;
+    }
     footer {
       margin-top: 2.5rem;
       font-size: 0.875rem;
@@ -168,6 +179,7 @@
           o ripartiti in parti uguali (precipitazioni), come stabilito nell'ADR-004.
         </p>
       </section>
+      {% include "web/_confronto.html" %}
     {% endif %}
   </main>
   <footer>

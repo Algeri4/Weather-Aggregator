@@ -1,7 +1,7 @@
 # Documento di Analisi dei Requisiti — Weather Aggregator
 **Iterazione 0 (Envisioning) — Processo AMDD**
 
-- **Team:** Algeri Nicola (1092461), Bertoli Marco (1092563), Fiorentini Davide (1091979), Magli Federico (1093980)
+- **Team:** Algeri Nicola (1092461), Bertoli Marco (1092563)
 - **Artefatti collegati:**
   - Diagramma dei casi d'uso: `docs/iteration-0/requirements/use_case_diagram.puml`
   - Diagramma dei componenti: `docs/iteration-0/architecture/component_diagram.puml`

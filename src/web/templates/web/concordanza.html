@@ -4,7 +4,7 @@
   <p class="nota">
     Valori in {{ previsione.variabile.unita }}, orari in UTC.
     Indice di concordanza normalizzato in [0, 1] (1 = accordo perfetto).
-    Soglia anomalia: ±{{ concordanza.parametri.soglia_outlier|floatformat:confronto.decimali|default:concordanza.parametri.soglia_outlier }} {{ previsione.variabile.unita }} dalla media;
+    Soglia anomalia configurata a livello di sistema; bassa concordanza sotto {{ concordanza.parametri.soglia_concordanza|floatformat:2 }}.
     bassa concordanza sotto {{ concordanza.parametri.soglia_concordanza|floatformat:2 }}.
     * indica un valore stimato; n.d. un dato mancante; ! una previsione anomala (outlier).
   </p>
@@ -50,9 +50,9 @@
               {% if c.valore is None %}
                 <td class="mancante">n.d.</td>
               {% elif c.outlier %}
-                <td class="outlier" style="background-color: #fee2e2; color: #991b1b; font-weight: 700;">
-                  {{ c.valore|floatformat:concordanza.decimali }}{% if c.stimato %}*{% endif %} !
-                </td>
+              <td class="outlier" title="Punteggio anomalia: {{ c.punteggio|floatformat:2 }}" style="background-color: #fee2e2; color: #991b1b; font-weight: 700;">
+                {{ c.valore|floatformat:concordanza.decimali }}{% if c.stimato %}*{% endif %} !
+              </td>
               {% else %}
                 <td>{{ c.valore|floatformat:concordanza.decimali }}{% if c.stimato %}*{% endif %}</td>
               {% endif %}

@@ -134,6 +134,15 @@ class Statistiche:
 
 
 @dataclass(frozen=True)
+class Anomalia:
+    """Previsione anomala (outlier) rilevata da una fonte in un istante (R-04)."""
+
+    fonte: str
+    valore: float
+    punteggio: float
+    
+
+@dataclass(frozen=True)
 class RisultatoIstante:
     """Risultato dell'analisi per un istante della griglia.
 
@@ -143,7 +152,9 @@ class RisultatoIstante:
     istante: datetime
     fonti: tuple[str, ...]
     statistiche: Statistiche | None
-
+    concordanza: float | None = None
+    anomalie: tuple[Anomalia, ...] = field(default_factory=tuple)
+    
 
 @dataclass(frozen=True)
 class PrevisioneAggregata:

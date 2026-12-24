@@ -22,7 +22,7 @@ class AdattatoreMeteo:
         dati = self._scarica_json(lat, lon)
         try:
             return self._converti(dati)
-        except (KeyError, TypeError, ValueError, AttributeError) as err:
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError) as err:
             raise ErroreSorgenteMeteo(
                 f"Formato della risposta non valido per la fonte {self.nome_fonte}."
             ) from err

@@ -30,7 +30,7 @@ def test_cerca_localita_valida_da_fixture():
     responses.add(responses.GET, GeocoderOpenMeteo.BASE_URL, json=payload, status=200)
 
     cache = CacheInMemoria()
-    geocoder = GeocoderOpenMeteo(cache=cache)
+    geocoder = GeocoderOpenMeteo(cache=cache, ttl_secondi=60)
     risultati = geocoder.cerca("Bergamo")
 
     assert len(risultati) >= 1
@@ -53,7 +53,7 @@ def test_cerca_localita_cache_hit_normalizza_spazi_e_maiuscole():
     responses.add(responses.GET, GeocoderOpenMeteo.BASE_URL, json=payload, status=200)
 
     cache = CacheInMemoria()
-    geocoder = GeocoderOpenMeteo(cache=cache)
+    geocoder = GeocoderOpenMeteo(cache=cache, ttl_secondi=60)
     primo = geocoder.cerca("Bergamo")
     secondo = geocoder.cerca("  bergamo  ")
 
@@ -82,7 +82,7 @@ def test_cerca_localita_omonimi_e_regione_mancante():
     }
     responses.add(responses.GET, GeocoderOpenMeteo.BASE_URL, json=payload, status=200)
 
-    geocoder = GeocoderOpenMeteo(cache=CacheInMemoria())
+    geocoder = GeocoderOpenMeteo(cache=CacheInMemoria(), ttl_secondi=60)
     risultati = geocoder.cerca("Roma")
 
     assert len(risultati) == 2
@@ -101,7 +101,7 @@ def test_cerca_localita_inesistente_usa_cache_su_lista_vuota():
     )
 
     cache = CacheInMemoria()
-    geocoder = GeocoderOpenMeteo(cache=cache)
+    geocoder = GeocoderOpenMeteo(cache=cache, ttl_secondi=60)
 
     assert geocoder.cerca("CittaInesistenteXYZ") == []
     assert geocoder.cerca("CittaInesistenteXYZ") == []
@@ -110,7 +110,7 @@ def test_cerca_localita_inesistente_usa_cache_su_lista_vuota():
 
 def test_cerca_localita_stringa_vuota_non_chiama_rete_ne_cache():
     cache = CacheInMemoria()
-    geocoder = GeocoderOpenMeteo(cache=cache)
+    geocoder = GeocoderOpenMeteo(cache=cache, ttl_secondi=60)
 
     assert geocoder.cerca("   ") == []
     assert cache.dati == {}
@@ -121,7 +121,7 @@ def test_cerca_localita_errore_http_non_scrive_in_cache():
     responses.add(responses.GET, GeocoderOpenMeteo.BASE_URL, status=503)
 
     cache = CacheInMemoria()
-    geocoder = GeocoderOpenMeteo(cache=cache)
+    geocoder = GeocoderOpenMeteo(cache=cache, ttl_secondi=60)
 
     with pytest.raises(ErroreGeocoding):
         geocoder.cerca("Bergamo")
@@ -136,7 +136,7 @@ def test_cerca_localita_timeout_solleva_errore_geocoding():
         body=requests.Timeout("Timeout connessione"),
     )
 
-    geocoder = GeocoderOpenMeteo(cache=CacheInMemoria())
+    geocoder = GeocoderOpenMeteo(cache=CacheInMemoria(), ttl_secondi=60)
     with pytest.raises(ErroreGeocoding):
         geocoder.cerca("Bergamo")
 
@@ -145,7 +145,7 @@ def test_cerca_localita_timeout_solleva_errore_geocoding():
 def test_cerca_localita_risposta_non_dict_solleva_errore_geocoding():
     responses.add(responses.GET, GeocoderOpenMeteo.BASE_URL, json=["non", "valido"], status=200)
 
-    geocoder = GeocoderOpenMeteo(cache=CacheInMemoria())
+    geocoder = GeocoderOpenMeteo(cache=CacheInMemoria(), ttl_secondi=60)
     with pytest.raises(ErroreGeocoding):
         geocoder.cerca("Bergamo")
 
@@ -159,7 +159,7 @@ def test_cerca_localita_campi_mancanti_solleva_errore_geocoding():
         status=200,
     )
 
-    geocoder = GeocoderOpenMeteo(cache=CacheInMemoria())
+    geocoder = GeocoderOpenMeteo(cache=CacheInMemoria(), ttl_secondi=60)
     with pytest.raises(ErroreGeocoding):
         geocoder.cerca("SenzaCoordinate")
 
@@ -169,7 +169,9 @@ def test_servizio_previsioni_delega_a_geocoder():
     payload = json.loads((FIXTURES_DIR / "open_meteo_geocoding.json").read_text(encoding="utf-8"))
     responses.add(responses.GET, GeocoderOpenMeteo.BASE_URL, json=payload, status=200)
 
-    servizio = ServizioPrevisioni(localizzazione=GeocoderOpenMeteo(cache=CacheInMemoria()))
+    servizio = ServizioPrevisioni(localizzazione=GeocoderOpenMeteo(
+        cache=CacheInMemoria(), ttl_secondi=60
+    ))
     risultati = servizio.cerca_localita("Bergamo")
 
     assert len(risultati) >= 1

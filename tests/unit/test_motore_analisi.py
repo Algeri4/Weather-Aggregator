@@ -23,6 +23,12 @@ class ConfigurazioneFinta(IConfigurazione):
     def ttl_cache_secondi(self) -> int:
         return 60
 
+    def ttl_errore_secondi(self) -> int:
+        return 10
+
+    def ttl_geocoding_secondi(self) -> int:
+        return 60
+
     def timeout_fonte_secondi(self) -> float:
         return 1.0
 

@@ -17,8 +17,8 @@ class GeocoderOpenMeteo(ILocalita):
     def __init__(
         self,
         cache: ICache,
+        ttl_secondi: int,
         timeout: float = 3.0,
-        ttl_secondi: int = 86400,
         count: int = 5,
         language: str = "it",
     ) -> None:

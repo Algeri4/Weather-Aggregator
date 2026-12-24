@@ -13,6 +13,8 @@ VALORI_PREDEFINITI = {
     ],
     "PESI": {},
     "TTL_CACHE_SECONDI": 1800,
+    "TTL_ERRORE_SECONDI": 300,
+    "TTL_GEOCODING_SECONDI": 86400,
     "TIMEOUT_FONTE_SECONDI": 3.0,
 }
 
@@ -38,6 +40,12 @@ class ConfigurazioneDjango(IConfigurazione):
 
     def ttl_cache_secondi(self) -> int:
         return int(self._parametro("TTL_CACHE_SECONDI"))  # type: ignore[call-overload]
+
+    def ttl_errore_secondi(self) -> int:
+        return int(self._parametro("TTL_ERRORE_SECONDI"))  # type: ignore[call-overload]
+
+    def ttl_geocoding_secondi(self) -> int:
+        return int(self._parametro("TTL_GEOCODING_SECONDI"))  # type: ignore[call-overload]
 
     def timeout_fonte_secondi(self) -> float:
         return float(self._parametro("TIMEOUT_FONTE_SECONDI"))  # type: ignore[arg-type]

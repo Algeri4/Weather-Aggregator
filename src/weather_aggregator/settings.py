@@ -159,5 +159,7 @@ WEATHER_AGGREGATOR = {
     ],
     "PESI": {},  # pesi uniformi in iterazione 1; es. {"open_meteo": 1.5}
     "TTL_CACHE_SECONDI": 1800,
+    "TTL_ERRORE_SECONDI": 300,
+    "TTL_GEOCODING_SECONDI": 86400,
     "TIMEOUT_FONTE_SECONDI": 3.0,
 }

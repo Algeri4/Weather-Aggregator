@@ -100,4 +100,25 @@ Lo scenario S-02 evidenzia il comportamento in caso di cache valida, il ciclo di
 
 ## 6. Chiusura dell'iterazione
 
-> **[Sezione da completare]** Stato finale dei requisiti nella roadmap, problemi aperti e attività riportate nel backlog.
+> Stato finale dei requisiti nella roadmap, problemi aperti e attività riportate nel backlog.
+
+## 6.1 Stato finale
+
+| ID | Descrizione sintetica | Priorità | Stato |
+|---|---|---|---|
+| R-01 | Ricerca località e geocoding (`UC1`) | Must | concluso |
+| R-02 | Previsione aggregata su variabile e intervallo temporale (`UC2`) | Must | concluso |
+| R-03 | Confronto tabellare e grafico tra le singole fonti (`UC3`) | Must | concluso |
+| R-04 | Indice di concordanza e rilevamento delle previsioni anomale (`UC4`) | Must | concluso |
+| R-05 | Caching delle risposte e fallback su errori/timeout delle fonti | Should | backlog |
+| NF-01 | Prestazioni e tempi di risposta | Must | backlog |
+| NF-03 | Portabilità e riproducibilità con Docker Compose | Must | backlog |
+| NF-04 | Qualità del codice, complessità e copertura dei test | Must | backlog |
+| V-04 | Inizializzazione del progetto Django con dominio disaccoppiato | Must | concluso |
+| V-05 | Configurazione della tool chain | Must | concluso |
+
+## 6.2 Decisioni
+Le decisioni implementative prese sono:
+- Interpolazione dei dati di una fonte con delta tempo di previsione $\delta _t > 1$ tra la previsione $T_t$ e quella $T_{t + \delta _t}$.
+ nello specifico per la temperatura e vento un'**interpolazione lineare**, per le precipitazioni un'**interpolazione costante**.
+

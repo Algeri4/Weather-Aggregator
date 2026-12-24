@@ -1,0 +1,129 @@
+
+<section aria-labelledby="titolo-concordanza">
+  <h2 id="titolo-concordanza">Concordanza tra le fonti e anomalie</h2>
+  <p class="nota">
+    Valori in {{ previsione.variabile.unita }}, orari in UTC.
+    Indice di concordanza normalizzato in [0, 1] (1 = accordo perfetto).
+    Soglia anomalia: ±{{ concordanza.parametri.soglia_outlier|floatformat:confronto.decimali|default:concordanza.parametri.soglia_outlier }} {{ previsione.variabile.unita }} dalla media;
+    bassa concordanza sotto {{ concordanza.parametri.soglia_concordanza|floatformat:2 }}.
+    * indica un valore stimato; n.d. un dato mancante; ! una previsione anomala (outlier).
+  </p>
+
+  <ul class="nota">
+    <li>
+      <strong>Indice di concordanza medio:</strong>
+      {% if concordanza.kpi.ic_medio is None %}n.d.{% else %}{{ concordanza.kpi.ic_medio|floatformat:2 }}{% endif %}
+    </li>
+    <li>
+      <strong>Istanti a bassa concordanza:</strong>
+      {{ concordanza.kpi.istanti_bassa_concordanza }} / {{ concordanza.kpi.totale_istanti }}
+    </li>
+    <li>
+      <strong>Previsioni anomale (outlier):</strong>
+      {{ concordanza.kpi.totale_outlier }}
+    </li>
+  </ul>
+
+  <div class="grafico">
+    <canvas id="grafico-concordanza" role="img"
+      aria-label="Andamento orario dell'indice di concordanza tra le fonti; i valori sono riportati nella tabella seguente"></canvas>
+  </div>
+  <p class="nota">Nel grafico i punti rossi indicano gli istanti con bassa concordanza (sotto la soglia tratteggiata).</p>
+
+  <div class="scorrevole">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Istante (UTC)</th>
+          {% for s in previsione.serie %}<th scope="col">{{ s.fonte }}</th>{% endfor %}
+          <th scope="col">Media</th>
+          <th scope="col">Dev. std (&sigma;)</th>
+          <th scope="col">Concordanza [0-1]</th>
+          <th scope="col">Stato</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for riga in concordanza.righe %}
+          <tr{% if riga.bassa_concordanza %} class="bassa-concordanza" style="background-color: #fef2f2;"{% elif riga.outlier_fonti %} class="con-outlier" style="background-color: #fffbeb;"{% endif %}>
+            <td>{{ riga.istante|date:"d/m H:i" }}</td>
+            {% for c in riga.celle %}
+              {% if c.valore is None %}
+                <td class="mancante">n.d.</td>
+              {% elif c.outlier %}
+                <td class="outlier" style="background-color: #fee2e2; color: #991b1b; font-weight: 700;">
+                  {{ c.valore|floatformat:concordanza.decimali }}{% if c.stimato %}*{% endif %} !
+                </td>
+              {% else %}
+                <td>{{ c.valore|floatformat:concordanza.decimali }}{% if c.stimato %}*{% endif %}</td>
+              {% endif %}
+            {% endfor %}
+            <td>{% if riga.media is None %}n.d.{% else %}{{ riga.media|floatformat:concordanza.decimali }}{% endif %}</td>
+            <td>{% if riga.dev_std is None %}n.d.{% else %}{{ riga.dev_std|floatformat:2 }}{% endif %}</td>
+            <td>
+              {% if riga.indice_concordanza is None %}
+                n.d.
+              {% else %}
+                <strong>{{ riga.indice_concordanza|floatformat:2 }}</strong>
+              {% endif %}
+            </td>
+            <td>
+              {% if riga.indice_concordanza is None %}
+                Dati insufficienti
+              {% elif riga.bassa_concordanza %}
+                <strong>Bassa concordanza</strong>
+              {% elif riga.outlier_fonti %}
+                Outlier: {{ riga.outlier_fonti|join:", " }}
+              {% else %}
+                Affidabile
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{ concordanza.grafico|json_script:"dati-concordanza" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (() => {
+    if (typeof Chart === "undefined") return;
+    const dati = JSON.parse(document.getElementById("dati-concordanza").textContent);
+    new Chart(document.getElementById("grafico-concordanza"), {
+      type: "line",
+      data: {
+        labels: dati.etichette,
+        datasets: [
+          {
+            label: "Indice di concordanza [0-1]",
+            data: dati.indici,
+            borderColor: "#1d4ed8",
+            backgroundColor: "#1d4ed8",
+            borderWidth: 2,
+            pointBackgroundColor: dati.bassa_concordanza.map((b) => (b ? "#dc2626" : "#047857")),
+            pointBorderColor: dati.bassa_concordanza.map((b) => (b ? "#dc2626" : "#047857")),
+            pointRadius: dati.bassa_concordanza.map((b) => (b ? 5 : 3)),
+            spanGaps: false,
+          },
+          {
+            label: "Soglia bassa concordanza",
+            data: dati.etichette.map(() => dati.soglia_concordanza),
+            borderColor: "#dc2626",
+            borderDash: [6, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+          },
+        ],
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          y: { min: 0, max: 1, title: { display: true, text: "Indice [0-1]" } },
+        },
+      },
+    });
+  })();
+</script>

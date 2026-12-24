@@ -92,7 +92,7 @@ Lo scenario S-02 evidenzia il comportamento in caso di cache valida, il ciclo di
 
 ## 4. Design degli algoritmi
 
-> **[Sezione da completare]** Pseudocodice e analisi della complessità degli algoritmi non banali: allineamento temporale, statistiche aggregate e media pesata, indice di concordanza, rilevamento delle anomalie.
+[Riferimento alla documentazione](caching_pseudocodice_complessita.md)
 
 ## 5. Implementazione e verifica
 

@@ -35,6 +35,10 @@ class ConfigurazioneDjango(IConfigurazione):
     def peso(self, fonte: str, variabile: Variabile) -> float:
         pesi = self._parametro("PESI")
         return float(pesi.get(fonte, 1.0))  # type: ignore[attr-defined]
+        
+    def soglia_anomalia(self) -> float:
+        """Soglia di scarto assoluto dalla media oltre la quale un valore è anomalo."""
+        return 2.0
 
     def ttl_cache_secondi(self) -> int:
         return int(self._parametro("TTL_CACHE_SECONDI"))  # type: ignore[call-overload]

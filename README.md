@@ -197,5 +197,11 @@ Gli stessi controlli sono eseguiti da GitHub Actions su ogni push e Pull Request
 docker compose up --build
 ```
 
-Avvia i container `app` (porta 8000), `scheduler` e `db` (PostgreSQL). Nell'iterazione 1 il container `app` non riceve ancora le API key: in Docker sono disponibili solo Open-Meteo e MET Norway (attività riportata nel backlog, NF-03).
+Avvia i container `app` (porta 8000), `scheduler` e `db` (PostgreSQL). All'avvio il container `app` applica le migrazioni, crea la tabella della cache e legge le API key dal file `.env` della cartella principale, se presente. L'applicazione è disponibile su http://127.0.0.1:8000.
+
+I test si possono eseguire anche dentro il container:
+
+```bat
+docker compose exec app pytest
+```
  

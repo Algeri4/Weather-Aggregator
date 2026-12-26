@@ -1,0 +1,13 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.15, pytest-8.4.2, pluggy-1.7.0 -- C:\Users\mb240\Documents\GitHub\Weather-Aggregator\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+django: version: 5.1.15, settings: weather_aggregator.settings (from ini)
+rootdir: C:\Users\mb240\Documents\GitHub\Weather-Aggregator
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-5.0.0, django-4.14.0
+collecting ... collected 100 items / 99 deselected / 1 selected
+
+tests/unit/test_api_reali.py::test_flusso_completo_api_reali PASSED      [100%]
+
+====================== 1 passed, 99 deselected in 5.52s =======================

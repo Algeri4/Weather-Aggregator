@@ -199,7 +199,7 @@ La suite è eseguita con `pytest` (configurazione in `pyproject.toml`); le chiam
 | `test_smoke.py` | 2 | avvio di Django, indipendenza del dominio da Django | V-04 |
 | **Totale** | **99** | | |
 
-Esito: **99 test superati**, 1 test `live` escluso.
+Esito: **99 test superati**, 1 test `live` escluso. Il test `live`, eseguito separatamente con le API key reali (`pytest -m live`), è superato: geocoding di Bergamo e previsioni dalle cinque fonti, ciascuna convertita in tre `SerieGrezza` con timestamp in UTC (report `reports/iter1-live.txt`).
 
 ### 5.3 Copertura e analisi statica (NF-04)
 
@@ -217,6 +217,7 @@ Gli stessi controlli sono eseguiti dalla pipeline GitHub Actions (`.github/workf
 ### 5.4 Verifica manuale e limiti osservati
 
 - La pagina `/previsione` è stata verificata con le cinque fonti reali per la località Scano al Brembo (BG).
+- Il sistema è stato avviato con `docker compose up --build` (container `app`, `scheduler` e `db` PostgreSQL); le migrazioni e la tabella della cache sono create all'avvio e le API key sono passate al container `app` dal file `.env` (`env_file` in `docker-compose.yml`), quindi in Docker sono disponibili tutte e cinque le fonti (NF-03).
 - Il geocoding restituisce le località abitate presenti in GeoNames, che non sempre coincidono con i nomi dei comuni: Valbrembo (BG) non è restituito, mentre lo è la sua frazione Scano al Brembo.
 - Gli orari sono mostrati in UTC, perché `Localita` non contiene il fuso orario della località.
 
@@ -234,7 +235,7 @@ Gli stessi controlli sono eseguiti dalla pipeline GitHub Actions (`.github/workf
 | R-04 | Indice di concordanza e rilevamento delle previsioni anomale (`UC4`) | Must | concluso |
 | R-05 | Caching delle risposte e fallback su errori/timeout delle fonti | Should | concluso |
 | NF-01 | Prestazioni e tempi di risposta | Should | backlog (non verificato, vedi §6.3) |
-| NF-03 | Portabilità e riproducibilità con Docker Compose | Must | backlog (da verificare, vedi §6.3) |
+| NF-03 | Portabilità e riproducibilità con Docker Compose | Must | concluso (§5.4) |
 | NF-04 | Qualità del codice, complessità e copertura dei test | Should | concluso (§5.3) |
 | V-04 | Inizializzazione del progetto Django con dominio disaccoppiato | Must | concluso |
 | V-05 | Configurazione della tool chain | Must | concluso |

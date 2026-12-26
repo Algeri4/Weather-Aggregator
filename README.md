@@ -101,47 +101,101 @@ Il sistema analizza le seguenti variabili, con un orizzonte di previsione di **7
 
 ## 10. Struttura del repository
 
-Il repository è organizzato secondo le linee guida del processo agile **AMDD** e riflette la separazione architetturale tra documentazione delle iterazioni, layer di dominio in Python puro, applicazioni web/infrastrutturali Django, suite di test e report di qualità:
+Il repository è organizzato secondo le linee guida del processo agile **AMDD**: documentazione per iterazione, layer di dominio in Python puro, applicazioni Django, suite di test e report di qualità.
 
 ```text
 Weather-Aggregator/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                  # Pipeline CI GitHub Actions (Ruff, Radon, pytest)
+│       └── ci.yml                      # Pipeline GitHub Actions: Ruff, Radon, pytest
 ├── docs/
-│   └── iteration-0/
-│       ├── architecture/           # Diagrammi UML componenti/deployment (.puml, immagini) e architettura.md
-│       ├── requirements/           # Diagramma casi d'uso (.puml, immagini) e analisi requisiti (requisiti.md)
-│       └── adr/                    # Architecture Decision Records (ADR-001 .. ADR-003)
-├── reports/                        # Report di qualità archiviati per iterazione (pytest-cov, Ruff, Radon)
+│   ├── iteration-0/
+│   │   ├── Doc_I0.md                   # Documento dell'iterazione 0
+│   │   ├── ApiRequestDescription.md    # Fonti meteo: richieste, campi, unità, termini d'uso
+│   │   ├── architecture/               # Diagrammi dei componenti e di deployment, architettura.md
+│   │   └── requirements/               # Diagramma dei casi d'uso e requisiti.md
+│   └── iteration-1/
+│       ├── Doc_I1.md                   # Documento dell'iterazione 1
+│       ├── caching_pseudocodice_complessita.md   # Caching (R-05): pseudocodice e complessità
+│       ├── adr/                        # ADR-004 (contratto comune degli adattatori)
+│       └── architecture/               # Diagrammi delle classi, dei componenti e di sequenza
+├── reports/                            # Report di qualità per iterazione (iterN-*: pytest-cov, Ruff, Radon)
 ├── src/
-│   ├── manage.py                   # Entry point CLI di Django
-│   ├── weather_aggregator/         # Configurazione centrale Django (settings, urls, wsgi/asgi)
-│   ├── domain/                     # Layer di dominio in Python puro (zero dipendenze da Django)
-│   │   ├── modello.py              # Classi di dati del dominio (Localita, Variabile, SerieTemporale, PrevisioneAggregata...)
-│   │   ├── porte.py                # Interfacce verso l'infrastruttura implementate da Django (ICache, IConfigurazione)
-│   │   ├── servizio_previsioni.py  # Orchestratore del dominio (interfaccia IPrevisioni)
-│   │   ├── localizzazione/         # Geocoding e risoluzione coordinate (ILocalita)
-│   │   ├── acquisizione/           # Adattatori verso API meteo esterne (IAcquisizione, IFonteMeteo)
-│   │   ├── normalizzazione/        # Conversione unità, fusi orari e griglia temporale (INormalizzazione)
-│   │   └── analisi/                # Statistiche aggregate, concordanza e rilevamento outlier (IAnalisi)│   ├── web/                        # App Django: interfaccia web HTML/CSS e grafici Chart.js
-│   ├── api/                        # App Django: endpoint REST/JSON pubblici (IPrevisioniPubbliche)
-│   ├── gestione/                   # App Django: pannello admin per fonti, parametri e API key
-│   ├── storico/                    # App Django: raccolta periodica e calcolo accuratezza storica
-│   └── infrastruttura/             # App Django: modelli ORM, persistenza DB e caching
+│   ├── manage.py                       # Entry point da riga di comando di Django
+│   ├── weather_aggregator/             # Configurazione Django (settings, urls, wsgi/asgi)
+│   ├── domain/                         # Layer di dominio in Python puro, senza dipendenze da Django
+│   │   ├── modello.py                  # Classi di dati (Localita, Variabile, IntervalloTemporale,
+│   │   │                               #   SerieGrezza, SerieTemporale, Statistiche, Anomalia, ...)
+│   │   ├── porte.py                    # Porte verso l'infrastruttura (ICache, IConfigurazione)
+│   │   ├── servizio_previsioni.py      # Orchestratore dei casi d'uso (IPrevisioni)
+│   │   ├── localizzazione/             # Geocoding Open-Meteo (ILocalita, GeocoderOpenMeteo)
+│   │   ├── acquisizione/               # AdattatoreMeteo, cinque adattatori, GestoreAcquisizione
+│   │   ├── normalizzazione/            # Conversione di unità e allineamento sulla griglia oraria
+│   │   └── analisi/                    # Statistiche, indice di concordanza, anomalie (MotoreAnalisi)
+│   ├── web/                            # App Django: viste /cerca e /previsione, template, Chart.js
+│   ├── api/                            # App Django: endpoint REST/JSON (iterazione 2)
+│   ├── gestione/                       # App Django: configurazione (ConfigurazioneDjango)
+│   ├── storico/                        # App Django: storico delle previsioni (iterazione 3)
+│   └── infrastruttura/                 # App Django: cache (CacheDjango) e persistenza
 ├── tests/
-│   ├── unit/                       # Test unitari sul layer di dominio (con mock HTTP responses)
-│   └── integration/                # Test di integrazione su viste, endpoint REST, ORM e cache Django
-├── .env.example                    # Template delle variabili d'ambiente richieste (senza segreti)
-├── .gitignore                      # Esclusioni Git (.venv, .env, configurazioni IDE...)
-├── Dockerfile                      # Immagine container Python 3.12 + Django
-├── docker-compose.yml              # Orchestrazione multi-container (app, scheduler, db PostgreSQL)
-├── pyproject.toml                  # Configurazione centralizzata di pytest, pytest-cov e Ruff
-├── requirements.txt                # Dipendenze Python fissate del progetto
-└── README.md                       # Panoramica del progetto e struttura del repository
-
+│   ├── fixtures/                       # Risposte JSON di esempio delle fonti, usate dai test
+│   └── unit/                           # Test di dominio, viste e cache, con HTTP simulato (responses)
+├── StarterKit/                         # Linee guida del corso
+├── .env.example                        # Variabili d'ambiente richieste, senza valori
+├── .gitignore
+├── Dockerfile                          # Immagine Python 3.12 + Django
+├── docker-compose.yml                  # Container app, scheduler e db PostgreSQL
+├── pyproject.toml                      # Configurazione di pytest, pytest-cov e Ruff
+├── requirements.txt                    # Dipendenze Python
+└── README.md
 ```
 
 ## 11. Build, avvio e test
 
-Le istruzioni per installare, avviare e testare il sistema saranno aggiunte a partire dall'iterazione 1, insieme alla prima versione del codice.
+### 11.1 Installazione (prima volta)
+
+Requisiti: Python 3.12 o successivo. Dalla cartella principale del repository (comandi per Windows; su Linux e macOS si usa `source .venv/bin/activate`):
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+Nel file `.env` vanno inserite le API key di Visual Crossing, WeatherAPI.com e OpenWeatherMap. Il file è escluso da Git e non deve essere pubblicato (NF-02). Senza chiavi il sistema funziona con le sole fonti che non le richiedono (Open-Meteo e MET Norway).
+
+### 11.2 Avvio in locale
+
+In locale si usa SQLite. Dalla cartella `src`, con l'ambiente virtuale attivo:
+
+```bat
+cd src
+python manage.py migrate
+python manage.py runserver
+```
+
+L'applicazione è disponibile su http://127.0.0.1:8000. `migrate` serve alla prima esecuzione e dopo ogni nuova migrazione: crea, tra l'altro, la tabella della cache.
+
+### 11.3 Test e controlli di qualità
+
+Dalla cartella principale, con l'ambiente virtuale attivo:
+
+```bat
+pytest                          # test con report di copertura (esclude i test "live")
+pytest -m live                  # test con chiamate reali alle API (richiede le chiavi nel .env)
+ruff check src tests            # analisi statica
+ruff format --check src tests   # verifica della formattazione
+radon cc src/domain -a -s       # complessità ciclomatica del dominio
+```
+
+Gli stessi controlli sono eseguiti da GitHub Actions su ogni push e Pull Request verso `main`.
+
+### 11.4 Avvio con Docker
+
+```bat
+docker compose up --build
+```
+
+Avvia i container `app` (porta 8000), `scheduler` e `db` (PostgreSQL). Nell'iterazione 1 il container `app` non riceve ancora le API key: in Docker sono disponibili solo Open-Meteo e MET Norway (attività riportata nel backlog, NF-03).
+ 

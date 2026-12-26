@@ -60,9 +60,7 @@ def test_fonte_in_errore_esclusa_con_avviso_e_non_richiamata(guasto):
 @responses.activate
 def test_fonte_senza_dati_nell_intervallo_segnalata():
     simula_fonti_valide()
-    responses.add(
-        responses.GET, WeatherApiAdapter.BASE_URL, json=payload_weatherapi_senza_dati()
-    )
+    responses.add(responses.GET, WeatherApiAdapter.BASE_URL, json=payload_weatherapi_senza_dati())
 
     risposta = Client().get("/previsione", PARAMETRI)
 

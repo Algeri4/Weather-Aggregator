@@ -169,9 +169,9 @@ def test_servizio_previsioni_delega_a_geocoder():
     payload = json.loads((FIXTURES_DIR / "open_meteo_geocoding.json").read_text(encoding="utf-8"))
     responses.add(responses.GET, GeocoderOpenMeteo.BASE_URL, json=payload, status=200)
 
-    servizio = ServizioPrevisioni(localizzazione=GeocoderOpenMeteo(
-        cache=CacheInMemoria(), ttl_secondi=60
-    ))
+    servizio = ServizioPrevisioni(
+        localizzazione=GeocoderOpenMeteo(cache=CacheInMemoria(), ttl_secondi=60)
+    )
     risultati = servizio.cerca_localita("Bergamo")
 
     assert len(risultati) >= 1

@@ -17,19 +17,26 @@ services:
     build: .
     ports:
       - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-weather_aggregator}
       POSTGRES_USER: ${POSTGRES_USER:-weather_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-weather_pass}
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
+    volumes:
+      - ./src:/app/src
+      - ./tests:/app/tests
+      - ./pyproject.toml:/app/pyproject.toml
     depends_on:
       db:
         condition: service_healthy
     command: >
-      sh -c "python manage.py migrate &&
-      python manage.py createcachetable &&
-      python manage.py runserver 0.0.0.0:8000"
+      sh -c "python src/manage.py migrate &&
+      python src/manage.py createcachetable &&
+      python src/manage.py runserver 0.0.0.0:8000"
 
   scheduler:
     build: .

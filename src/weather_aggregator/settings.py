@@ -158,6 +158,8 @@ WEATHER_AGGREGATOR = {
         "openweathermap",
     ],
     "PESI": {},  # pesi uniformi in iterazione 1; es. {"open_meteo": 1.5}
+    # Soglie di anomalia nell'unità canonica della variabile (R-04); da calibrare con R-07.
+    "SOGLIE_ANOMALIA": {"temperatura": 2.0, "precipitazioni": 2.0, "vento": 2.0},
     "TTL_CACHE_SECONDI": 1800,
     "TTL_ERRORE_SECONDI": 300,
     "TTL_GEOCODING_SECONDI": 86400,

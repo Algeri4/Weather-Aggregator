@@ -27,6 +27,13 @@ class IConfigurazione(ABC):
         """Peso della fonte nella media pesata per la variabile indicata (R-02)."""
 
     @abstractmethod
+    def soglia_anomalia(self, variabile: Variabile) -> float:
+        """Scarto assoluto dalla media oltre il quale una fonte è anomala (R-04).
+
+        Espressa nell'unità canonica della variabile (°C, mm, km/h).
+        """
+
+    @abstractmethod
     def ttl_cache_secondi(self) -> int:
         """Durata di validità in cache delle previsioni scaricate (R-05)."""
 

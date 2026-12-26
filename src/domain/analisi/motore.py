@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+from domain.analisi.concordanza import indice_concordanza, rileva_anomalie
 from domain.analisi.statistiche import calcola_statistiche
 from domain.modello import RisultatoIstante, SerieTemporale, Variabile
 from domain.porte import IConfigurazione
@@ -22,16 +23,30 @@ class MotoreAnalisi(IAnalisi):
 
     def analizza(self, serie: list[SerieTemporale], variabile: Variabile) -> list[RisultatoIstante]:
         pesi = {s.fonte: self.configurazione.peso(s.fonte, variabile) for s in serie}
+        soglia_anomalia = self.configurazione.soglia_anomalia(variabile)
         istanti = sorted({istante for s in serie for istante in s.valori})
         risultati = []
+
         for istante in istanti:
             valori = {
                 s.fonte: s.valori[istante] for s in serie if s.valori.get(istante) is not None
             }
-            statistiche = calcola_statistiche(valori, pesi) if len(valori) >= FONTI_MINIME else None
+            if len(valori) >= FONTI_MINIME:
+                statistiche = calcola_statistiche(valori, pesi)
+                concordanza = indice_concordanza(statistiche.deviazione_standard)
+                anomalie = rileva_anomalie(valori, statistiche.media, soglia_anomalia)
+            else:
+                statistiche = None
+                concordanza = None
+                anomalie = ()
+
             risultati.append(
                 RisultatoIstante(
-                    istante=istante, fonti=tuple(sorted(valori)), statistiche=statistiche
+                    istante=istante,
+                    fonti=tuple(sorted(valori)),
+                    statistiche=statistiche,
+                    concordanza=concordanza,
+                    anomalie=anomalie,
                 )
             )
         return risultati

@@ -20,6 +20,9 @@ class ConfigurazioneFinta(IConfigurazione):
     def peso(self, fonte: str, variabile: Variabile) -> float:
         return self.pesi.get(fonte, 1.0)
 
+    def soglia_anomalia(self, variabile: Variabile) -> float:
+        return 2.0
+
     def ttl_cache_secondi(self) -> int:
         return 60
 

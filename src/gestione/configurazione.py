@@ -12,6 +12,9 @@ VALORI_PREDEFINITI = {
         "openweathermap",
     ],
     "PESI": {},
+    # Scarto dalla media oltre il quale una fonte è anomala, nell'unità della variabile (R-04).
+    # Valore iniziale uguale per tutte le variabili; da calibrare con R-07.
+    "SOGLIE_ANOMALIA": {"temperatura": 2.0, "precipitazioni": 2.0, "vento": 2.0},
     "TTL_CACHE_SECONDI": 1800,
     "TTL_ERRORE_SECONDI": 300,
     "TTL_GEOCODING_SECONDI": 86400,
@@ -37,6 +40,10 @@ class ConfigurazioneDjango(IConfigurazione):
     def peso(self, fonte: str, variabile: Variabile) -> float:
         pesi = self._parametro("PESI")
         return float(pesi.get(fonte, 1.0))  # type: ignore[attr-defined]
+
+    def soglia_anomalia(self, variabile: Variabile) -> float:
+        soglie = self._parametro("SOGLIE_ANOMALIA")
+        return float(soglie.get(variabile.value, 2.0))  # type: ignore[attr-defined]
 
     def ttl_cache_secondi(self) -> int:
         return int(self._parametro("TTL_CACHE_SECONDI"))  # type: ignore[call-overload]

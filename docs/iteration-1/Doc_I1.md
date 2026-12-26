@@ -251,7 +251,6 @@ Gli stessi controlli sono eseguiti dalla pipeline GitHub Actions (`.github/workf
 | Attività | Motivazione | Requisito |
 |---|---|---|
 | Interrogazione delle fonti in parallelo | Le fonti sono interrogate in sequenza: con tutte le fonti lente l'attesa raggiunge *f* · 3 s ≈ 15 s, oltre il limite di 5 s di NF-01. I tempi di risposta non sono ancora stati misurati. | NF-01 |
-| Verifica di `docker compose up --build` su un clone pulito e passaggio delle API key al container `app` | Il file `.env` non è copiato nell'immagine e il container non riceve le chiavi: in Docker sono disponibili solo Open-Meteo e MET Norway. | NF-03, NF-02 |
 | Rilevamento delle anomalie con Strategy (z-score, mediana e MAD) e soglie per variabile | Limiti del criterio basato sulla media (§4.4). | R-04, R-07 |
 | Scomposizione di `costruisci_concordanza` | Complessità ciclomatica C (19). | NF-04 |
 | Fuso orario della località in `Localita` | Mostrare gli orari nell'ora locale invece che in UTC. | R-01, R-02 |

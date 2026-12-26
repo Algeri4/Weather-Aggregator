@@ -140,7 +140,7 @@ class Anomalia:
     fonte: str
     valore: float
     punteggio: float
-    
+
 
 @dataclass(frozen=True)
 class RisultatoIstante:
@@ -154,7 +154,7 @@ class RisultatoIstante:
     statistiche: Statistiche | None
     concordanza: float | None = None
     anomalie: tuple[Anomalia, ...] = field(default_factory=tuple)
-    
+
 
 @dataclass(frozen=True)
 class PrevisioneAggregata:

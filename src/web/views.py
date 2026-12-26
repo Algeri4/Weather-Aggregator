@@ -21,8 +21,8 @@ from domain.normalizzazione import Normalizzatore
 from domain.servizio_previsioni import ErroreFontiInsufficienti, ServizioPrevisioni
 from gestione.configurazione import ConfigurazioneDjango
 from infrastruttura.cache import CacheDjango
-from web.confronto import costruisci_confronto
 from web.concordanza import costruisci_concordanza
+from web.confronto import costruisci_confronto
 
 # Chiavi API delle fonti dal file .env nella root del repository (NF-02: mai versionato).
 # Caricate qui e non in settings.py: le variabili POSTGRES_* del .env servono solo ai

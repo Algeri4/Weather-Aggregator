@@ -45,7 +45,9 @@ def _costruisci_servizio() -> ServizioPrevisioni:
     ]
     acquisizione = GestoreAcquisizione(adattatori, Normalizzatore(), cache, configurazione)
     return ServizioPrevisioni(
-        localizzazione=GeocoderOpenMeteo(cache=cache),
+        localizzazione=GeocoderOpenMeteo(
+            cache=cache, ttl_secondi=configurazione.ttl_geocoding_secondi()
+        ),
         acquisizione=acquisizione,
         analisi=MotoreAnalisi(configurazione),
     )
@@ -135,6 +137,7 @@ def previsione(request: HttpRequest) -> HttpResponse:
         )
         contesto["fonti_non_disponibili"] = err.fonti_non_disponibili
         return render(request, "web/previsione.html", contesto, status=503)
+    contesto["fonti_non_disponibili"] = contesto["previsione"].fonti_non_disponibili
     contesto["confronto"] = costruisci_confronto(contesto["previsione"])
     contesto["concordanza"] = costruisci_concordanza(contesto["previsione"])
     return render(request, "web/previsione.html", contesto)

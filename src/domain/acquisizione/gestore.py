@@ -7,6 +7,9 @@ from domain.modello import IntervalloTemporale, Localita, SerieGrezza, SerieTemp
 from domain.normalizzazione import ErroreNormalizzazione, INormalizzazione
 from domain.porte import ICache, IConfigurazione
 
+# Valore memorizzato in cache al posto delle serie quando la fonte ha restituito un errore.
+_FONTE_IN_ERRORE = "fonte_in_errore"
+
 
 @dataclass(frozen=True)
 class EsitoAcquisizione:
@@ -69,13 +72,24 @@ class GestoreAcquisizione(IAcquisizione):
     def _previsione_fonte(
         self, adattatore: AdattatoreMeteo, localita: Localita
     ) -> list[SerieGrezza]:
-        """Una sola chiamata per fonte e località: la risposta contiene tutte le variabili."""
+        """Una sola chiamata per fonte e località: la risposta contiene tutte le variabili.
+
+        Anche gli errori vengono memorizzati, con un TTL più breve: finché non scade,
+        la fonte risulta non disponibile senza essere richiamata.
+        """
+        # TODO: per MET Norway rispettare gli header Expires / If-Modified-Since.
         chiave = (
             f"meteo:{adattatore.nome_fonte}:{localita.latitudine:.4f}:{localita.longitudine:.4f}"
         )
         in_cache = self.cache.leggi(chiave)
+        if in_cache == _FONTE_IN_ERRORE:
+            raise ErroreSorgenteMeteo(f"{adattatore.nome_fonte}: errore recente in cache.")
         if in_cache is not None:
             return cast(list[SerieGrezza], in_cache)
-        grezze = adattatore.scarica_previsione(localita.latitudine, localita.longitudine)
+        try:
+            grezze = adattatore.scarica_previsione(localita.latitudine, localita.longitudine)
+        except ErroreSorgenteMeteo:
+            self.cache.scrivi(chiave, _FONTE_IN_ERRORE, self.configurazione.ttl_errore_secondi())
+            raise
         self.cache.scrivi(chiave, grezze, self.configurazione.ttl_cache_secondi())
         return grezze

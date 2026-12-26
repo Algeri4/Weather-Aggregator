@@ -27,6 +27,12 @@ class ConfigurazioneFinta(IConfigurazione):
     def ttl_cache_secondi(self) -> int:
         return 60
 
+    def ttl_errore_secondi(self) -> int:
+        return 10
+
+    def ttl_geocoding_secondi(self) -> int:
+        return 60
+
     def timeout_fonte_secondi(self) -> float:
         return 1.0
 
@@ -77,7 +83,7 @@ def test_fonti_senza_valori_non_contano_e_servono_almeno_due_fonti():
 
     with pytest.raises(ErroreFontiInsufficienti) as errore:
         servizio(serie, ["c"]).ottieni_previsione(BERGAMO, Variabile.TEMPERATURA, INTERVALLO)
-    assert errore.value.fonti_non_disponibili == ["c"]
+    assert errore.value.fonti_non_disponibili == ["c", "b"]
 
 
 def test_servizio_senza_acquisizione_non_puo_dare_previsioni():

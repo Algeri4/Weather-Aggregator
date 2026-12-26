@@ -38,5 +38,13 @@ class IConfigurazione(ABC):
         """Durata di validità in cache delle previsioni scaricate (R-05)."""
 
     @abstractmethod
+    def ttl_errore_secondi(self) -> int:
+        """Tempo durante il quale una fonte in errore non viene richiamata (R-05)."""
+
+    @abstractmethod
+    def ttl_geocoding_secondi(self) -> int:
+        """Durata di validità in cache dei risultati del geocoding (R-05)."""
+
+    @abstractmethod
     def timeout_fonte_secondi(self) -> float:
         """Tempo massimo di attesa della risposta di una fonte (NF-01)."""

@@ -161,5 +161,7 @@ WEATHER_AGGREGATOR = {
     # Soglie di anomalia nell'unità canonica della variabile (R-04); da calibrare con R-07.
     "SOGLIE_ANOMALIA": {"temperatura": 2.0, "precipitazioni": 2.0, "vento": 2.0},
     "TTL_CACHE_SECONDI": 1800,
+    "TTL_ERRORE_SECONDI": 300,
+    "TTL_GEOCODING_SECONDI": 86400,
     "TIMEOUT_FONTE_SECONDI": 3.0,
 }

@@ -131,7 +131,9 @@
       <p class="avviso" role="alert">{{ messaggio }}</p>
     {% endif %}
     {% if fonti_non_disponibili %}
-      <p class="nota">Fonti non disponibili: {{ fonti_non_disponibili|join:", " }}.</p>
+      <p class="avviso" role="alert">
+        Fonti non disponibili o senza dati per l'intervallo, escluse dal calcolo: {{ fonti_non_disponibili|join:", " }}.
+      </p>
     {% endif %}
 
     {% if previsione %}
@@ -139,9 +141,6 @@
         <h2>{{ previsione.variabile.etichetta }} [{{ previsione.variabile.unita }}]</h2>
         <p class="nota">
           Fonti usate: {% for s in previsione.serie %}{{ s.fonte }}{% if not forloop.last %}, {% endif %}{% endfor %}.
-          {% if previsione.fonti_non_disponibili %}
-            Fonti non disponibili: {{ previsione.fonti_non_disponibili|join:", " }}.
-          {% endif %}
           Orari in UTC.
         </p>
         <table>

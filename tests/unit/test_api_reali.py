@@ -32,7 +32,7 @@ def test_flusso_completo_api_reali():
     assert vc_key and wa_key and ow_key, "Inserisci le 3 API key nel file .env"
 
     # 1. Chiamata reale al Geocoding per ottenere le coordinate di Bergamo
-    geocoding = GeocoderOpenMeteo(cache=_CacheVuota(), timeout=5.0)
+    geocoding = GeocoderOpenMeteo(cache=_CacheVuota(), ttl_secondi=60, timeout=5.0)
     localita_trovate = geocoding.cerca("Bergamo")
     assert len(localita_trovate) > 0
 

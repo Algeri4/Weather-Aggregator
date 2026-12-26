@@ -56,14 +56,16 @@ class ServizioPrevisioni(IPrevisioni):
             raise RuntimeError("Servizio previsioni configurato senza acquisizione o analisi.")
         esito = self.acquisizione.acquisisci(localita, variabile, intervallo)
         serie_utili = [s for s in esito.serie if s.numero_valori() > 0]
+        senza_dati = [s.fonte for s in esito.serie if s.numero_valori() == 0]
+        non_disponibili = esito.fonti_non_disponibili + senza_dati
         if len(serie_utili) < FONTI_MINIME:
-            raise ErroreFontiInsufficienti(esito.fonti_non_disponibili)
+            raise ErroreFontiInsufficienti(non_disponibili)
         return PrevisioneAggregata(
             localita=localita,
             variabile=variabile,
             intervallo=intervallo,
             serie=serie_utili,
             risultati=self.analisi.analizza(serie_utili, variabile),
-            fonti_non_disponibili=esito.fonti_non_disponibili,
+            fonti_non_disponibili=non_disponibili,
             attribuzioni=[esito.attribuzioni[s.fonte] for s in serie_utili],
         )

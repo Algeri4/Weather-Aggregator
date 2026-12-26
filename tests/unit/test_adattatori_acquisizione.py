@@ -112,3 +112,13 @@ def test_risposta_malformata_diventa_errore_sorgente():
 def test_classe_base_non_implementata():
     with pytest.raises(NotImplementedError):
         AdattatoreMeteo().scarica_previsione(LAT_BERGAMO, LON_BERGAMO)
+
+
+@responses.activate
+def test_array_incompleto_diventa_errore_sorgente():
+    payload = leggi_fixture("open_meteo_forecast.json")
+    payload["hourly"]["temperature_2m"] = [1.0]
+    responses.add(responses.GET, OpenMeteoAdapter.BASE_URL, json=payload, status=200)
+
+    with pytest.raises(ErroreSorgenteMeteo):
+        OpenMeteoAdapter().scarica_previsione(LAT_BERGAMO, LON_BERGAMO)

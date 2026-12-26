@@ -13,12 +13,14 @@ INTERVALLO = IntervalloTemporale(T0, T0 + timedelta(hours=2))
 class CacheInMemoria(ICache):
     def __init__(self) -> None:
         self.dati: dict[str, object] = {}
+        self.ttl: dict[str, int] = {}
 
     def leggi(self, chiave: str) -> object | None:
         return self.dati.get(chiave)
 
     def scrivi(self, chiave: str, valore: object, ttl_secondi: int) -> None:
         self.dati[chiave] = valore
+        self.ttl[chiave] = ttl_secondi
 
 
 class Configurazione(IConfigurazione):
@@ -35,6 +37,12 @@ class Configurazione(IConfigurazione):
         return 2.0
 
     def ttl_cache_secondi(self) -> int:
+        return 60
+
+    def ttl_errore_secondi(self) -> int:
+        return 10
+
+    def ttl_geocoding_secondi(self) -> int:
         return 60
 
     def timeout_fonte_secondi(self) -> float:
@@ -116,3 +124,32 @@ def test_seconda_richiesta_usa_la_cache_anche_per_un_altra_variabile():
     gestore.acquisisci(BERGAMO, Variabile.TEMPERATURA, INTERVALLO)
 
     assert a.chiamate == 1
+
+
+def test_ttl_diverso_per_risposte_valide_ed_errori():
+    cache = CacheInMemoria()
+    a = AdattatoreFinto("a", 1.0)
+    b = AdattatoreFinto("b", 1.0, guasto=True)
+
+    costruisci([a, b], ["a", "b"], cache).acquisisci(BERGAMO, Variabile.VENTO, INTERVALLO)
+
+    assert cache.ttl == {"meteo:a:45.6960:9.6672": 60, "meteo:b:45.6960:9.6672": 10}
+
+
+def test_fonte_in_errore_non_richiamata_finche_l_errore_e_in_cache():
+    cache = CacheInMemoria()
+    a = AdattatoreFinto("a", 1.0, guasto=True)
+    gestore = costruisci([a], ["a"], cache)
+
+    gestore.acquisisci(BERGAMO, Variabile.VENTO, INTERVALLO)
+    esito = gestore.acquisisci(BERGAMO, Variabile.VENTO, INTERVALLO)
+
+    assert a.chiamate == 1
+    assert esito.fonti_non_disponibili == ["a"]
+
+    cache.dati.clear()
+    a.guasto = False
+    esito = gestore.acquisisci(BERGAMO, Variabile.VENTO, INTERVALLO)
+
+    assert a.chiamate == 2
+    assert esito.fonti_non_disponibili == []

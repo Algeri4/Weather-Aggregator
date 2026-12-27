@@ -136,6 +136,8 @@ In coerenza con il diagramma dei casi d'uso (`use_case_diagram.puml`), il sistem
 2. Il componente `api` valida la credenziale tramite `IAutenticazione` (`gestione`, `R-09`).
 3. Se la chiave è valida, `api` invoca `Servizio previsioni` (`IPrevisioni`) e restituisce al client il payload JSON con previsione aggregata, concordanza e anomalie (`R-08`).
 
+**Flusso alternativo (località indicata per nome):** `api` cerca le località candidate tramite `IPrevisioni` e restituisce un risultato per ciascuna, entro il `limite` richiesto. Se nessuna località corrisponde, risponde `404`. Il formato è descritto in [`api.md`](../../iteration-2/api.md).
+
 ### Scenario S-04: Raccolta periodica e aggiornamento storico dell'affidabilità (`R-10`, `R-11`)
 1. Lo `Scheduler` attiva il job periodico di archiviazione (`R-10`).
 2. Il componente `storico` acquisisce le previsioni correnti e i dati osservati relativi agli intervalli trascorsi, salvandoli nel database tramite `IPersistenza`.

@@ -115,6 +115,11 @@
     .suggerimenti a:hover,
     .suggerimenti a.attivo { background: var(--superficie-2); }
     .suggerimenti .nota { padding: 0.6rem 0.8rem; margin: 0; }
+    .suggerimenti .coordinate {
+      margin-left: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--testo-tenue);
+    }
     .indietro {
       display: inline-flex;
       align-items: center;
@@ -297,6 +302,13 @@
               const forte = document.createElement("strong");
               forte.textContent = nome;
               a.append(forte, document.createTextNode(dettaglio));
+              const coordinate = originale.querySelector(".nota");
+              if (coordinate) {
+                const piccolo = document.createElement("span");
+                piccolo.className = "coordinate";
+                piccolo.textContent = coordinate.textContent;
+                a.append(piccolo);
+              }
               voce.append(a);
               elenco.append(voce);
             });

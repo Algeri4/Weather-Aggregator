@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.test import Client
-from test_api_previsione import URL, iso, ora, parametri, simula_fonti
+from test_api_previsione import URL, iso, ora, parametri, simula_fonti # pyrefly: ignore[missing-import]
 
 from domain.modello import (
     IntervalloTemporale,

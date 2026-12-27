@@ -101,9 +101,18 @@ class IntervalloTemporale:
 
     def istanti_orari(self) -> list[datetime]:
         """Istanti della griglia oraria comune, in UTC, da `inizio` incluso a `fine` escluso."""
+        return self.istanti(passo_ore=1)
+
+    def istanti(self, passo_ore: int = 1) -> list[datetime]:
+        """Istanti con passo `passo_ore`, in UTC, da `inizio` incluso a `fine` escluso.
+
+        Il passo è configurabile da Django Admin (R-07); il valore predefinito è un'ora.
+        """
+        if passo_ore < 1:
+            raise ErroreIntervallo("Il passo della griglia deve essere di almeno un'ora.")
         inizio = self.inizio.astimezone(UTC)
         ore = int((self.fine - self.inizio) / timedelta(hours=1))
-        return [inizio + timedelta(hours=k) for k in range(ore)]
+        return [inizio + timedelta(hours=k) for k in range(0, ore, passo_ore)]
 
 
 @dataclass(frozen=True)
@@ -135,6 +144,21 @@ class SerieTemporale:
         return sum(1 for valore in self.valori.values() if valore is not None)
 
 
+class MetodoAggregazione(Enum):
+    """Statistica usata come valore aggregato principale (R-07)."""
+
+    MEDIA = "media"
+    MEDIANA = "mediana"
+    MEDIA_PESATA = "media_pesata"
+
+    def etichetta(self) -> str:
+        return {
+            MetodoAggregazione.MEDIA: "Media",
+            MetodoAggregazione.MEDIANA: "Mediana",
+            MetodoAggregazione.MEDIA_PESATA: "Media pesata",
+        }[self]
+
+
 @dataclass(frozen=True)
 class Statistiche:
     """Statistiche aggregate delle fonti in un istante (R-02)."""
@@ -145,6 +169,14 @@ class Statistiche:
     massimo: float
     deviazione_standard: float
     media_pesata: float
+
+    def valore(self, metodo: MetodoAggregazione) -> float:
+        """Valore aggregato secondo il metodo configurato (R-07)."""
+        return {
+            MetodoAggregazione.MEDIA: self.media,
+            MetodoAggregazione.MEDIANA: self.mediana,
+            MetodoAggregazione.MEDIA_PESATA: self.media_pesata,
+        }[metodo]
 
 
 @dataclass(frozen=True)
@@ -181,3 +213,9 @@ class PrevisioneAggregata:
     risultati: list[RisultatoIstante]
     fonti_non_disponibili: list[str]
     attribuzioni: list[str]
+    passo_ore: int = 1
+    metodo_aggregazione: MetodoAggregazione = MetodoAggregazione.MEDIA
+
+    def istanti(self) -> list[datetime]:
+        """Istanti della griglia su cui è calcolata la previsione."""
+        return self.intervallo.istanti(self.passo_ore)

@@ -38,12 +38,11 @@
 </section>
 
 {{ confronto.grafico|json_script:"dati-confronto" }}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   (() => {
     if (typeof Chart === "undefined") return;
     const dati = JSON.parse(document.getElementById("dati-confronto").textContent);
-    const colori = ["#1d4ed8", "#c2410c", "#047857", "#7e22ce", "#be123c"];
+    const colori = ["#5aa9ff", "#ff9f43", "#4cc38a", "#c39bff", "#ff6b8b"];
     new Chart(document.getElementById("grafico-confronto"), {
       type: "line",
       data: {

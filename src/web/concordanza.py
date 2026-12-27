@@ -13,7 +13,7 @@ def costruisci_concordanza(
     `concordanza` e `anomalie` da `previsione.risultati`.
     """
     risultati_per_istante = {r.istante: r for r in previsione.risultati}
-    istanti = previsione.intervallo.istanti_orari()
+    istanti = previsione.istanti()
 
     righe = []
     somma_ic = 0.0

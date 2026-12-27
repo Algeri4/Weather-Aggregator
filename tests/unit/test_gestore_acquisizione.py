@@ -1,3 +1,4 @@
+import time
 from datetime import UTC, datetime, timedelta
 
 from domain.acquisizione import AdattatoreMeteo, ErroreSorgenteMeteo, GestoreAcquisizione
@@ -153,3 +154,42 @@ def test_fonte_in_errore_non_richiamata_finche_l_errore_e_in_cache():
 
     assert a.chiamate == 2
     assert esito.fonti_non_disponibili == []
+
+
+class AdattatoreLento(AdattatoreFinto):
+    """Simula una fonte che impiega `ritardo` secondi a rispondere."""
+
+    def __init__(self, nome: str, ritardo: float, guasto: bool = False) -> None:
+        super().__init__(nome, 1.0, guasto)
+        self.ritardo = ritardo
+
+    def scarica_previsione(self, lat: float, lon: float) -> list[SerieGrezza]:
+        time.sleep(self.ritardo)
+        return super().scarica_previsione(lat, lon)
+
+
+def test_fonti_scaricate_in_parallelo():
+    # Cinque fonti da 0,3 s: in sequenza servirebbero 1,5 s, in parallelo circa 0,3 s (NF-01).
+    nomi = ["a", "b", "c", "d", "e"]
+    gestore = costruisci([AdattatoreLento(n, 0.3) for n in nomi], nomi)
+
+    inizio = time.perf_counter()
+    esito = gestore.acquisisci(BERGAMO, Variabile.VENTO, INTERVALLO)
+    durata = time.perf_counter() - inizio
+
+    assert [s.fonte for s in esito.serie] == nomi  # ordine delle fonti attive preservato
+    assert durata < 1.0
+
+
+def test_errore_in_parallelo_esclude_solo_la_fonte_guasta_e_va_in_cache():
+    cache = CacheInMemoria()
+    guasta = AdattatoreLento("b", 0.05, guasto=True)
+    gestore = costruisci([AdattatoreLento("a", 0.05), guasta], ["a", "b"], cache)
+
+    primo = gestore.acquisisci(BERGAMO, Variabile.VENTO, INTERVALLO)
+    secondo = gestore.acquisisci(BERGAMO, Variabile.VENTO, INTERVALLO)
+
+    assert [s.fonte for s in primo.serie] == ["a"]
+    assert primo.fonti_non_disponibili == ["b"]
+    assert secondo.fonti_non_disponibili == ["b"]
+    assert guasta.chiamate == 1  # il secondo accesso usa l'errore memorizzato in cache

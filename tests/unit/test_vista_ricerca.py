@@ -9,6 +9,9 @@ from django.test import Client
 
 from domain.localizzazione import GeocoderOpenMeteo
 
+# Il TTL del geocoding è letto dai parametri in database (R-07).
+pytestmark = pytest.mark.django_db
+
 FIXTURES_DIR = Path(__file__).resolve().parent.parent / "fixtures"
 
 

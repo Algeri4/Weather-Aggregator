@@ -1,101 +1,46 @@
+{% extends "web/base.html" %}
 {% load l10n %}
-<!DOCTYPE html>
-<html lang="it">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Weather Aggregator — Previsione aggregata</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 960px;
-      margin: 2rem auto;
-      padding: 0 1rem;
-      color: #1f2937;
-    }
-    form {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: flex-end;
-      margin: 1rem 0 1.5rem;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      font-size: 0.875rem;
-      gap: 0.25rem;
-    }
-    select {
-      padding: 0.5rem 0.6rem;
-      font-size: 1rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-    }
-    button {
-      padding: 0.6rem 1.2rem;
-      font-size: 1rem;
-      background: #1d4ed8;
-      color: #ffffff;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .avviso {
-      padding: 0.75rem 1rem;
-      background: #fef3c7;
-      border: 1px solid #f59e0b;
-      border-radius: 6px;
-      margin-bottom: 1rem;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-    th, td {
-      padding: 0.4rem 0.6rem;
-      border-bottom: 1px solid #e2e8f0;
-      text-align: right;
-    }
-    th:first-child, td:first-child {
-      text-align: left;
-    }
-    thead th {
-      background: #f1f5f9;
-    }
-    .nota {
-      font-size: 0.875rem;
-      color: #64748b;
-    }
-    .grafico {
-      position: relative;
-      height: 22rem;
-    }
-    .scorrevole {
-      overflow-x: auto;
-    }
-    .mancante {
-      color: #64748b;
-      background: #f8fafc;
-    }
-    footer {
-      margin-top: 2.5rem;
-      font-size: 0.875rem;
-      color: #64748b;
-    }
-  </style>
-</head>
-<body>
-  <main>
-    <p><a href="/">← Nuova ricerca</a></p>
-    <h1>Previsione aggregata</h1>
-    {% if localita %}
-      <p>
-        <strong>{{ localita.nome }}</strong>
-        — {{ localita.latitudine|unlocalize }}, {{ localita.longitudine|unlocalize }}
-      </p>
-      <form action="/previsione" method="get">
+
+{% block titolo %}Weather Aggregator — Previsione aggregata{% endblock %}
+
+{% block contenuto %}
+  <a class="indietro" href="/">&larr; Nuova ricerca</a>
+
+  {% if localita %}
+    <section class="scheda attuale" aria-label="Condizioni attuali"
+      style="background: linear-gradient(135deg, #0d3f73, #1565c0); border: none; color: #ffffff;">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
+        <h1 style="margin: 0;">{{ localita.nome }}</h1>
+        <span style="opacity: 0.85; font-size: 0.9rem;">{{ localita.latitudine|unlocalize }}, {{ localita.longitudine|unlocalize }}</span>
+      </div>
+      {% if attuali %}
+        <p style="margin: 0.3rem 0 0.8rem; opacity: 0.9; font-size: 0.9rem;">
+          Ora attuale · {{ attuali.istante|date:"H:i" }} UTC
+        </p>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.5rem;">
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            {% include "web/_icona.html" with nome="temperatura" classe="icona-grande" %}
+            <span style="font-size: 3rem; font-weight: 700; line-height: 1;">
+              {% if attuali.temperatura is None %}n.d.{% else %}{{ attuali.temperatura|floatformat:0 }}°{% endif %}
+            </span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 1.15rem;">
+            {% include "web/_icona.html" with nome="precipitazioni" %}
+            {% if attuali.precipitazioni is None %}n.d.{% else %}{{ attuali.precipitazioni|floatformat:1 }} mm{% endif %}
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 1.15rem;">
+            {% include "web/_icona.html" with nome="vento" %}
+            {% if attuali.vento is None %}n.d.{% else %}{{ attuali.vento|floatformat:0 }} km/h{% endif %}
+          </div>
+        </div>
+        <p style="margin: 0.8rem 0 0; opacity: 0.8; font-size: 0.82rem;">
+          {{ attuali.metodo.etichetta }} delle fonti disponibili{% if attuali.passo_ore > 1 %}; precipitazioni cumulate sulle ultime {{ attuali.passo_ore }} ore{% endif %}.
+        </p>
+      {% endif %}
+    </section>
+
+    <section class="scheda" aria-label="Scelta della previsione">
+      <form class="filtri" action="/previsione" method="get">
         <input type="hidden" name="lat" value="{{ localita.latitudine|unlocalize }}">
         <input type="hidden" name="lon" value="{{ localita.longitudine|unlocalize }}">
         <input type="hidden" name="nome" value="{{ localita.nome }}">
@@ -123,36 +68,44 @@
             {% endfor %}
           </select>
         </label>
-        <button type="submit">Calcola</button>
+        <button class="pulsante" type="submit">Calcola</button>
       </form>
-    {% endif %}
+    </section>
+  {% else %}
+    <h1>Previsione aggregata</h1>
+  {% endif %}
 
-    {% if messaggio %}
-      <p class="avviso" role="alert">{{ messaggio }}</p>
-    {% endif %}
-    {% if fonti_non_disponibili %}
-      <p class="avviso" role="alert">
-        Fonti non disponibili o senza dati per l'intervallo, escluse dal calcolo: {{ fonti_non_disponibili|join:", " }}.
+  {% if messaggio %}
+    <p class="avviso" role="alert">{{ messaggio }}</p>
+  {% endif %}
+  {% if fonti_non_disponibili %}
+    <p class="avviso" role="alert">
+      Fonti non disponibili o senza dati per l'intervallo, escluse dal calcolo: {{ fonti_non_disponibili|join:", " }}.
+    </p>
+  {% endif %}
+
+  {% if previsione %}
+    <section class="scheda" aria-label="Previsione aggregata">
+      <h2>
+        {% include "web/_icona.html" with nome=previsione.variabile.value %}
+        {{ previsione.variabile.etichetta }} [{{ previsione.variabile.unita }}]
+      </h2>
+      <p class="nota">
+        Fonti usate: {% for s in previsione.serie %}{{ s.fonte }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+        Orari in UTC. Passo della griglia: {{ previsione.passo_ore }} h{% if previsione.passo_ore > 1 and previsione.variabile.value == "precipitazioni" %} (precipitazioni cumulate sul passo){% endif %}.
+        Valore aggregato principale: <strong>{{ previsione.metodo_aggregazione.etichetta }}</strong>.
       </p>
-    {% endif %}
-
-    {% if previsione %}
-      <section aria-label="Previsione aggregata">
-        <h2>{{ previsione.variabile.etichetta }} [{{ previsione.variabile.unita }}]</h2>
-        <p class="nota">
-          Fonti usate: {% for s in previsione.serie %}{{ s.fonte }}{% if not forloop.last %}, {% endif %}{% endfor %}.
-          Orari in UTC.
-        </p>
+      <div class="scorrevole">
         <table>
           <thead>
             <tr>
               <th scope="col">Istante (UTC)</th>
               <th scope="col">Fonti</th>
-              <th scope="col">Media</th>
-              <th scope="col">Mediana</th>
+              <th scope="col">{% if previsione.metodo_aggregazione.value == "media" %}<strong>Media</strong>{% else %}Media{% endif %}</th>
+              <th scope="col">{% if previsione.metodo_aggregazione.value == "mediana" %}<strong>Mediana</strong>{% else %}Mediana{% endif %}</th>
               <th scope="col">Minimo</th>
               <th scope="col">Massimo</th>
-              <th scope="col">Media pesata</th>
+              <th scope="col">{% if previsione.metodo_aggregazione.value == "media_pesata" %}<strong>Media pesata</strong>{% else %}Media pesata{% endif %}</th>
             </tr>
           </thead>
           <tbody>
@@ -173,19 +126,19 @@
             {% endfor %}
           </tbody>
         </table>
-        <p class="nota">
-          I valori delle fonti con passo di 3 o 6 ore sono interpolati (temperatura, vento)
-          o ripartiti in parti uguali (precipitazioni), come stabilito nell'ADR-004.
-        </p>
-      </section>
-      {% include "web/_confronto.html" %}
-      {% include "web/concordanza.html" %}
-    {% endif %}
-  </main>
-  <footer>
-    {% if previsione %}
-      {% for a in previsione.attribuzioni %}<p>{{ a }}</p>{% endfor %}
-    {% endif %}
-  </footer>
-</body>
-</html>
+      </div>
+      <p class="nota">
+        I valori delle fonti con passo di 3 o 6 ore sono interpolati (temperatura, vento)
+        o ripartiti in parti uguali (precipitazioni), come stabilito nell'ADR-004.
+      </p>
+    </section>
+    <div class="scheda">{% include "web/_confronto.html" %}</div>
+    <div class="scheda">{% include "web/concordanza.html" %}</div>
+  {% endif %}
+{% endblock %}
+
+{% block attribuzioni %}
+  {% if previsione %}
+    {% for a in previsione.attribuzioni %}<p>{{ a }}</p>{% endfor %}
+  {% endif %}
+{% endblock %}

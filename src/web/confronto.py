@@ -8,7 +8,7 @@ def costruisci_confronto(previsione: PrevisioneAggregata) -> dict:
 
     I valori mancanti restano None. Complessità O(n·f), con n istanti e f fonti.
     """
-    istanti = previsione.intervallo.istanti_orari()
+    istanti = previsione.istanti()
     righe = [
         {
             "istante": istante,

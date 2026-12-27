@@ -35,14 +35,17 @@ GET /api/v1/forecast/?nome=Bergamo&variabile=temperatura&inizio=2026-12-28T06:00
   "risultati": [
     {
       "localita": {"nome": "Bergamo", "regione": "Lombardia", "paese": "Italia",
-                   "latitudine": 45.696, "longitudine": 9.6672},
+        "latitudine": 45.696, "longitudine": 9.6672},
       "previsione": {
+        "passo_ore": 1,
+        "metodo_aggregazione": "media",
         "istanti": [
           {
             "istante": "2026-12-28T06:00:00Z",
             "fonti": ["met_norway", "open_meteo"],
+            "valore": 7.0,
             "statistiche": {"media": 7.0, "mediana": 7.0, "minimo": 4.0, "massimo": 10.0,
-                            "deviazione_standard": 3.0, "media_pesata": 7.0},
+              "deviazione_standard": 3.0, "media_pesata": 7.0},
             "concordanza": 0.4,
             "anomalie": [
               {"fonte": "met_norway", "valore": 10.0, "punteggio": 3.0},
@@ -58,9 +61,10 @@ GET /api/v1/forecast/?nome=Bergamo&variabile=temperatura&inizio=2026-12-28T06:00
 }
 ```
 
-- `statistiche` e `concordanza` sono `null` negli istanti con meno di due fonti.
+- `statistiche`, `valore` e `concordanza` sono `null` negli istanti con meno di due fonti.
 - `concordanza` è compresa tra 0 e 1.
-- Per le precipitazioni il valore all'istante *t* si riferisce a [t−1h, t) (ADR-004).
+- `passo_ore` e `metodo_aggregazione` sono configurati da Django Admin (R-07): gli istanti sono distanziati di `passo_ore` ore e `valore` è la statistica indicata da `metodo_aggregazione` (`media`, `mediana` o `media_pesata`).
+- Per le precipitazioni il valore all'istante *t* si riferisce a [t − `passo_ore`, t): con passo di un'ora è la quantità dell'ora precedente (ADR-004), con passo maggiore la somma delle ore del passo.
 - Con `lat` e `lon`, `regione` e `paese` sono stringhe vuote e `nome` riporta le coordinate.
 
 Se una località non ha almeno due fonti e altre sì, il suo elemento contiene:

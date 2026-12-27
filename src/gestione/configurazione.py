@@ -1,8 +1,10 @@
+from functools import cached_property
+
 from django.conf import settings
 
-from domain.modello import Variabile
+from domain.modello import MetodoAggregazione, Variabile
 from domain.porte import IConfigurazione
-from gestione.models import FonteMeteo
+from gestione.models import FonteMeteo, ParametriAnalisi
 
 VALORI_PREDEFINITI = {
     "FONTI_ATTIVE": [
@@ -20,6 +22,14 @@ VALORI_PREDEFINITI = {
     "TTL_ERRORE_SECONDI": 300,
     "TTL_GEOCODING_SECONDI": 86400,
     "TIMEOUT_FONTE_SECONDI": 3.0,
+    "PASSO_GRIGLIA_ORE": 1,
+    "METODO_AGGREGAZIONE": "media",
+}
+
+_CAMPI_SOGLIA = {
+    Variabile.TEMPERATURA: "soglia_anomalia_temperatura",
+    Variabile.PRECIPITAZIONI: "soglia_anomalia_precipitazioni",
+    Variabile.VENTO: "soglia_anomalia_vento",
 }
 
 
@@ -28,8 +38,14 @@ class ConfigurazioneDjango(IConfigurazione):
 
     Per le fonti meteorologiche legge il modello FonteMeteo (gestito in Django Admin).
     Se la tabella FonteMeteo è vuota, usa settings.WEATHER_AGGREGATOR o VALORI_PREDEFINITI.
-    Gli altri parametri restano letti dai settings fino a R-07.
+    I parametri del motore di analisi sono letti dal modello ParametriAnalisi (R-07);
+    se la riga non esiste si usano settings.WEATHER_AGGREGATOR o VALORI_PREDEFINITI.
+    Un'istanza è creata per ogni richiesta, quindi le modifiche in Admin valgono subito.
     """
+
+    @cached_property
+    def _parametri_db(self) -> ParametriAnalisi | None:
+        return ParametriAnalisi.correnti()
 
     def _parametro(self, nome: str) -> object:
         configurati = getattr(settings, "WEATHER_AGGREGATOR", {})
@@ -69,16 +85,34 @@ class ConfigurazioneDjango(IConfigurazione):
         return None
 
     def soglia_anomalia(self, variabile: Variabile) -> float:
+        if self._parametri_db is not None:
+            return float(getattr(self._parametri_db, _CAMPI_SOGLIA[variabile]))
         soglie = self._parametro("SOGLIE_ANOMALIA")
         return float(soglie.get(variabile.value, 2.0))  # type: ignore[attr-defined]
 
+    def passo_griglia_ore(self) -> int:
+        if self._parametri_db is not None:
+            return int(self._parametri_db.passo_griglia_ore)
+        return int(self._parametro("PASSO_GRIGLIA_ORE"))  # type: ignore[call-overload]
+
+    def metodo_aggregazione(self) -> MetodoAggregazione:
+        if self._parametri_db is not None:
+            return MetodoAggregazione(self._parametri_db.metodo_aggregazione)
+        return MetodoAggregazione(self._parametro("METODO_AGGREGAZIONE"))
+
     def ttl_cache_secondi(self) -> int:
+        if self._parametri_db is not None:
+            return int(self._parametri_db.ttl_cache_secondi)
         return int(self._parametro("TTL_CACHE_SECONDI"))  # type: ignore[call-overload]
 
     def ttl_errore_secondi(self) -> int:
+        if self._parametri_db is not None:
+            return int(self._parametri_db.ttl_errore_secondi)
         return int(self._parametro("TTL_ERRORE_SECONDI"))  # type: ignore[call-overload]
 
     def ttl_geocoding_secondi(self) -> int:
+        if self._parametri_db is not None:
+            return int(self._parametri_db.ttl_geocoding_secondi)
         return int(self._parametro("TTL_GEOCODING_SECONDI"))  # type: ignore[call-overload]
 
     def timeout_fonte_secondi(self) -> float:

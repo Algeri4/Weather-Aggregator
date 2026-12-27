@@ -122,7 +122,7 @@ Weather-Aggregator/
 ├── reports/                            # Report di qualità per iterazione (iterN-*: pytest-cov, Ruff, Radon)
 ├── src/
 │   ├── manage.py                       # Entry point da riga di comando di Django
-│   ├── weather_aggregator/             # Configurazione Django (settings, urls, wsgi/asgi)
+│   ├── weather_aggregator/             # Configurazione Django e composizione delle dipendenze
 │   ├── domain/                         # Layer di dominio in Python puro, senza dipendenze da Django
 │   │   ├── modello.py                  # Classi di dati (Localita, Variabile, IntervalloTemporale,
 │   │   │                               #   SerieGrezza, SerieTemporale, Statistiche, Anomalia, ...)
@@ -133,7 +133,7 @@ Weather-Aggregator/
 │   │   ├── normalizzazione/            # Conversione di unità e allineamento sulla griglia oraria
 │   │   └── analisi/                    # Statistiche, indice di concordanza, anomalie (MotoreAnalisi)
 │   ├── web/                            # App Django: viste /cerca e /previsione, template, Chart.js
-│   ├── api/                            # App Django: endpoint REST/JSON (iterazione 2)
+│   ├── api/                            # App Django: endpoint REST/JSON /api/v1/forecast/
 │   ├── gestione/                       # App Django: configurazione (ConfigurazioneDjango)
 │   ├── storico/                        # App Django: storico delle previsioni (iterazione 3)
 │   └── infrastruttura/                 # App Django: cache (CacheDjango) e persistenza
@@ -177,7 +177,11 @@ python manage.py runserver
 
 L'applicazione è disponibile su http://127.0.0.1:8000. `migrate` serve alla prima esecuzione e dopo ogni nuova migrazione: crea, tra l'altro, la tabella della cache.
 
-### 11.3 Test e controlli di qualità
+### 11.3 API REST
+
+`GET /api/v1/forecast/` restituisce in JSON la previsione aggregata, l'indice di concordanza e le anomalie. Parametri, risposte ed errori sono descritti in [`docs/iteration-2/api.md`](docs/iteration-2/api.md).
+
+### 11.4 Test e controlli di qualità
 
 Dalla cartella principale, con l'ambiente virtuale attivo:
 
@@ -191,7 +195,7 @@ radon cc src/domain -a -s       # complessità ciclomatica del dominio
 
 Gli stessi controlli sono eseguiti da GitHub Actions su ogni push e Pull Request verso `main`.
 
-### 11.4 Avvio con Docker
+### 11.5 Avvio con Docker
 
 ```bat
 docker compose up --build

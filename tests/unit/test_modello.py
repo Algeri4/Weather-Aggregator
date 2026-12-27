@@ -60,3 +60,24 @@ def test_numero_valori_ignora_i_mancanti():
     serie = SerieTemporale("f", Variabile.VENTO, {T0: 1.0, T0 + timedelta(hours=1): None})
 
     assert serie.numero_valori() == 1
+
+
+def test_entro_orizzonte_converte_in_utc_e_rifiuta_estremi_non_orari():
+    adesso = datetime(2026, 12, 9, 0, 30, tzinfo=UTC)
+    indiano = timezone(timedelta(hours=5, minutes=30))
+
+    with pytest.raises(ErroreIntervallo):
+        IntervalloTemporale.entro_orizzonte(
+            adesso,
+            datetime(2026, 12, 9, 10, tzinfo=indiano),
+            datetime(2026, 12, 9, 12, tzinfo=indiano),
+        )
+
+
+@pytest.mark.parametrize(("ora_inizio", "ore"), [(-1, 2), (71, 2)])
+def test_entro_orizzonte_rifiuta_intervalli_fuori_dalle_72_ore(ora_inizio, ore):
+    adesso = datetime(2026, 12, 9, 0, tzinfo=UTC)
+    inizio = adesso + timedelta(hours=ora_inizio)
+
+    with pytest.raises(ErroreIntervallo):
+        IntervalloTemporale.entro_orizzonte(adesso, inizio, inizio + timedelta(hours=ore))

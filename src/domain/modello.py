@@ -85,6 +85,20 @@ class IntervalloTemporale:
         inizio = base + timedelta(hours=inizio_ore)
         return cls(inizio=inizio, fine=inizio + timedelta(hours=durata_ore))
 
+    @classmethod
+    def entro_orizzonte(
+        cls, riferimento: datetime, inizio: datetime, fine: datetime
+    ) -> "IntervalloTemporale":
+        """Intervallo da estremi assoluti, compreso nelle 72 ore dall'ora di `riferimento`."""
+        inizio, fine = (e.astimezone(UTC) if e.tzinfo else e for e in (inizio, fine))
+        intervallo = cls(inizio=inizio, fine=fine)
+        base = riferimento.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+        if inizio < base or fine > base + timedelta(hours=cls.ORIZZONTE_MAX_ORE):
+            raise ErroreIntervallo(
+                f"L'intervallo deve essere compreso nelle prossime {cls.ORIZZONTE_MAX_ORE} ore."
+            )
+        return intervallo
+
     def istanti_orari(self) -> list[datetime]:
         """Istanti della griglia oraria comune, in UTC, da `inizio` incluso a `fine` escluso."""
         inizio = self.inizio.astimezone(UTC)

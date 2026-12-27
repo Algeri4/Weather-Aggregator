@@ -61,7 +61,7 @@ def test_vista_mostra_il_confronto(client, monkeypatch):
         def ottieni_previsione(self, localita, variabile, intervallo):
             return previsione(intervallo)
 
-    monkeypatch.setattr(views, "_costruisci_servizio", ServizioFinto)
+    monkeypatch.setattr(views, "costruisci_servizio", ServizioFinto)
 
     risposta = client.get("/previsione?lat=45.696&lon=9.6672&variabile=vento&durata=6")
 

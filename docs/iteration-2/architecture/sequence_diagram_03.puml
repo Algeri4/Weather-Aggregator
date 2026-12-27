@@ -1,0 +1,41 @@
+@startuml sequence_diagram_03
+skinparam defaultFontName Arial
+skinparam ArrowColor #A80036
+skinparam sequence {
+  ParticipantBackgroundColor #FEFECE
+  ParticipantBorderColor #A80036
+  LifeLineBorderColor #A80036
+}
+autonumber
+title Weather-Aggregator — Diagramma di sequenza S-03\nInterrogazione dell'API REST (R-08)
+
+participant "Applicazione client\nesterna" as EXT
+participant "api\n(vista Django)" as API
+participant ":ServizioPrevisioni" as SP
+
+EXT -> API : GET /api/v1/forecast/
+note right of API : TODO (R-09): verifica della API key\ntramite IAutenticazione
+alt parametri mancanti o non validi
+  API --> EXT : 400 con dettagli
+else parametri validi
+  opt località indicata per nome
+    API -> SP : cerca_localita(nome)
+    SP --> API : list[Localita] oppure ErroreGeocoding
+  end
+  alt geocoding in errore
+    API --> EXT : 503
+  else nessuna località
+    API --> EXT : 404
+  else almeno una località
+    loop per ogni località (entro il limite)
+      API -> SP : ottieni_previsione(localita, variabile, intervallo)
+      SP --> API : PrevisioneAggregata oppure\nErroreFontiInsufficienti
+    end
+    alt nessuna previsione disponibile
+      API --> EXT : 503
+    else almeno una previsione
+      API --> EXT : 200 con risultati
+    end
+  end
+end
+@enduml

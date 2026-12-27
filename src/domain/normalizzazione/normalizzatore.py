@@ -32,9 +32,9 @@ class INormalizzazione(ABC):
 
     @abstractmethod
     def allinea(
-        self, serie: list[SerieTemporale], intervallo: IntervalloTemporale
+        self, serie: list[SerieTemporale], intervallo: IntervalloTemporale, passo_ore: int = 1
     ) -> list[SerieTemporale]:
-        """Porta le serie sulla griglia oraria comune dell'intervallo."""
+        """Porta le serie sulla griglia comune dell'intervallo, con passo `passo_ore`."""
 
 
 class Normalizzatore(INormalizzazione):
@@ -56,10 +56,21 @@ class Normalizzatore(INormalizzazione):
         )
 
     def allinea(
-        self, serie: list[SerieTemporale], intervallo: IntervalloTemporale
+        self, serie: list[SerieTemporale], intervallo: IntervalloTemporale, passo_ore: int = 1
     ) -> list[SerieTemporale]:
-        griglia = intervallo.istanti_orari()
-        return [self._allinea_serie(s, griglia) for s in serie]
+        """Allinea sulla griglia oraria e, se `passo_ore` > 1, ricampiona sul passo (R-07).
+
+        Temperatura e vento sono campionati negli istanti della griglia; le precipitazioni
+        sono cumulate sulle `passo_ore` ore che precedono ciascun istante, coerentemente
+        con la convenzione [t - 1 h, t) dell'ADR-004.
+        """
+        griglia = intervallo.istanti(passo_ore)
+        if passo_ore == 1:
+            return [self._allinea_serie(s, griglia) for s in serie]
+        ore_necessarie = sorted({t - timedelta(hours=k) for t in griglia for k in range(passo_ore)})
+        return [
+            _ricampiona(self._allinea_serie(s, ore_necessarie), griglia, passo_ore) for s in serie
+        ]
 
     def _allinea_serie(self, serie: SerieTemporale, griglia: list[datetime]) -> SerieTemporale:
         noti = sorted((t, v) for t, v in serie.valori.items() if v is not None)
@@ -83,6 +94,30 @@ class Normalizzatore(INormalizzazione):
             valori=valori,
             stimati=frozenset(stimati),
         )
+
+
+def _ricampiona(oraria: SerieTemporale, griglia: list[datetime], passo_ore: int) -> SerieTemporale:
+    """Porta una serie oraria sulla griglia con passo `passo_ore`.
+
+    Precipitazioni: somma delle ore t-(passo-1)h, ..., t, cioè l'intervallo [t - passo, t);
+    il risultato è None se manca anche una sola ora. Le altre variabili sono campionate in t.
+    """
+    valori: dict[datetime, float | None] = {}
+    stimati = set()
+    for istante in griglia:
+        if oraria.variabile is Variabile.PRECIPITAZIONI:
+            ore = [istante - timedelta(hours=k) for k in range(passo_ore)]
+            parziali = [oraria.valori.get(t) for t in ore]
+            valori[istante] = None if None in parziali else sum(parziali)  # type: ignore[arg-type]
+            if valori[istante] is not None and any(t in oraria.stimati for t in ore):
+                stimati.add(istante)
+        else:
+            valori[istante] = oraria.valori.get(istante)
+            if istante in oraria.stimati:
+                stimati.add(istante)
+    return SerieTemporale(
+        fonte=oraria.fonte, variabile=oraria.variabile, valori=valori, stimati=frozenset(stimati)
+    )
 
 
 def interpola(noti: list[tuple[datetime, float]], istante: datetime) -> float | None:

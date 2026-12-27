@@ -62,7 +62,9 @@ class GestoreAcquisizione(IAcquisizione):
                 serie.append(self.normalizzazione.normalizza(grezza))
             except (ErroreSorgenteMeteo, ErroreNormalizzazione):
                 non_disponibili.append(nome)
-        allineate = self.normalizzazione.allinea(serie, intervallo)
+        allineate = self.normalizzazione.allinea(
+            serie, intervallo, self.configurazione.passo_griglia_ore()
+        )
         return EsitoAcquisizione(
             serie=allineate,
             fonti_non_disponibili=non_disponibili,

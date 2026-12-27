@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from domain.modello import Variabile
+from domain.modello import MetodoAggregazione, Variabile
 
 
 class ICache(ABC):
@@ -48,6 +48,14 @@ class IConfigurazione(ABC):
     @abstractmethod
     def timeout_fonte_secondi(self) -> float:
         """Tempo massimo di attesa della risposta di una fonte (NF-01)."""
+
+    def passo_griglia_ore(self) -> int:
+        """Passo della griglia temporale comune, in ore (R-07)."""
+        return 1
+
+    def metodo_aggregazione(self) -> MetodoAggregazione:
+        """Statistica usata come valore aggregato principale (R-07)."""
+        return MetodoAggregazione.MEDIA
 
     def endpoint_fonte(self, fonte: str) -> str | None:
         """Endpoint base personalizzato della fonte, o None per usare il default (R-06)."""

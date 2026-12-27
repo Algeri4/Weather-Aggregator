@@ -141,18 +141,19 @@
         <h2>{{ previsione.variabile.etichetta }} [{{ previsione.variabile.unita }}]</h2>
         <p class="nota">
           Fonti usate: {% for s in previsione.serie %}{{ s.fonte }}{% if not forloop.last %}, {% endif %}{% endfor %}.
-          Orari in UTC.
+          Orari in UTC. Passo della griglia: {{ previsione.passo_ore }} h{% if previsione.passo_ore > 1 and previsione.variabile.value == "precipitazioni" %} (precipitazioni cumulate sul passo){% endif %}.
+          Valore aggregato principale: <strong>{{ previsione.metodo_aggregazione.etichetta }}</strong>.
         </p>
         <table>
           <thead>
             <tr>
               <th scope="col">Istante (UTC)</th>
               <th scope="col">Fonti</th>
-              <th scope="col">Media</th>
-              <th scope="col">Mediana</th>
+              <th scope="col">{% if previsione.metodo_aggregazione.value == "media" %}<strong>Media</strong>{% else %}Media{% endif %}</th>
+              <th scope="col">{% if previsione.metodo_aggregazione.value == "mediana" %}<strong>Mediana</strong>{% else %}Mediana{% endif %}</th>
               <th scope="col">Minimo</th>
               <th scope="col">Massimo</th>
-              <th scope="col">Media pesata</th>
+              <th scope="col">{% if previsione.metodo_aggregazione.value == "media_pesata" %}<strong>Media pesata</strong>{% else %}Media pesata{% endif %}</th>
             </tr>
           </thead>
           <tbody>

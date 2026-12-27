@@ -61,7 +61,7 @@ def _costruisci_adattatori(configurazione: ConfigurazioneDjango) -> list[Adattat
 
 
 def costruisci_servizio_ricerca() -> ServizioPrevisioni:
-    """Istanzia solo la localizzazione, senza interrogare il DB per le fonti meteo."""
+    """Istanzia solo la localizzazione; legge dal DB solo il TTL del geocoding (R-07)."""
     cache = CacheDjango()
     configurazione = ConfigurazioneDjango()
     return ServizioPrevisioni(
@@ -83,4 +83,5 @@ def costruisci_servizio() -> ServizioPrevisioni:
         ),
         acquisizione=acquisizione,
         analisi=MotoreAnalisi(configurazione),
+        configurazione=configurazione,
     )

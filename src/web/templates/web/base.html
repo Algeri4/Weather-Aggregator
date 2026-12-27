@@ -46,6 +46,7 @@
       gap: 1rem;
       align-items: center;
       justify-content: space-between;
+      position: relative;
     }
     .marchio {
       display: flex;
@@ -59,6 +60,24 @@
     }
     .marchio svg { width: 34px; height: 34px; }
     .testata-interno.centrata { justify-content: center; }
+    .link-admin {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.9rem;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.95rem;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+    }
+    .link-admin:hover { background: rgba(255, 255, 255, 0.22); }
+    .link-admin svg { width: 18px; height: 18px; }
+    .testata-interno.centrata .link-admin {
+      position: absolute;
+      right: 1rem;
+    }
     .ricerca-contenitore {
       position: relative;
       flex: 1;
@@ -367,6 +386,15 @@
         })();
       </script>
       {% endblock %}
+      {# Accesso alla configurazione (fonti, pesi, parametri): Django chiede il login. #}
+      <a class="link-admin" href="{% url 'admin:index' %}" title="Gestione fonti e parametri">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+        </svg>
+        Amministrazione
+      </a>
     </div>
   </header>
 

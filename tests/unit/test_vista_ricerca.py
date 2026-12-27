@@ -37,6 +37,16 @@ def test_pagina_iniziale_e_cerca_senza_query():
         assert "Inserire una località." not in html
 
 
+def test_pulsante_amministrazione_porta_al_login_dell_admin():
+    client = Client()
+    html = client.get("/").content.decode("utf-8")
+    assert 'href="/admin/"' in html
+    # Senza login l'admin rimanda alla pagina di accesso: le fonti restano protette.
+    response = client.get("/admin/")
+    assert response.status_code == 302
+    assert "/admin/login/" in response["Location"]
+
+
 def test_cerca_stringa_vuota_mostra_avviso():
     client = Client()
     response = client.get("/cerca", {"q": "   "})

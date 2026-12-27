@@ -8,12 +8,13 @@ from django.core.cache import cache
 from django.test import Client
 
 from domain.acquisizione import MetNorwayAdapter, OpenMeteoAdapter
+from gestione.models import FonteMeteo
 
 LAT, LON = 45.6960, 9.6672
 
 
 @pytest.fixture(autouse=True)
-def _ambiente_isolato(settings):
+def _ambiente_isolato(settings, db):
     settings.CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
@@ -21,6 +22,7 @@ def _ambiente_isolato(settings):
         }
     }
     settings.WEATHER_AGGREGATOR = {"FONTI_ATTIVE": ["open_meteo", "met_norway"], "PESI": {}}
+    FonteMeteo.objects.all().delete()
     cache.clear()
 
 

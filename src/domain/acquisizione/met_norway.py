@@ -12,8 +12,15 @@ class MetNorwayAdapter(AdattatoreMeteo):
     nome_fonte = "met_norway"
     attribuzione = "Data from MET Norway"
 
-    def __init__(self, timeout: float = 3.0) -> None:
+    def __init__(
+        self,
+        timeout: float = 3.0,
+        base_url: str | None = None,
+        attribuzione: str | None = None,
+    ) -> None:
         self.timeout = timeout
+        self.base_url = base_url or self.BASE_URL
+        self.attribuzione = attribuzione or self.attribuzione
 
     def _scarica_json(self, lat: float, lon: float) -> dict:
         parametri = {
@@ -24,7 +31,7 @@ class MetNorwayAdapter(AdattatoreMeteo):
 
         try:
             risposta = requests.get(
-                self.BASE_URL,
+                self.base_url,
                 params=parametri,
                 headers=headers,
                 timeout=self.timeout,

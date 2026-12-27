@@ -17,15 +17,23 @@ class VisualCrossingAdapter(AdattatoreMeteo):
     nome_fonte = "visual_crossing"
     attribuzione = "Powered by Visual Crossing Weather"
 
-    def __init__(self, api_key: str, timeout: float = 3.0) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        timeout: float = 3.0,
+        base_url: str | None = None,
+        attribuzione: str | None = None,
+    ) -> None:
         self.api_key = api_key.strip()
         self.timeout = timeout
+        self.base_url = (base_url or self.BASE_URL).rstrip("/")
+        self.attribuzione = attribuzione or self.attribuzione
 
     def _scarica_json(self, lat: float, lon: float) -> dict:
         if self.api_key == "":
             raise ErroreSorgenteMeteo("API key mancante per Visual Crossing.")
 
-        url = f"{self.BASE_URL}/{lat:.4f},{lon:.4f}/today/next3days"
+        url = f"{self.base_url}/{lat:.4f},{lon:.4f}/today/next3days"
         parametri = {
             "unitGroup": "metric",
             "include": "hours",

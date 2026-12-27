@@ -2,6 +2,7 @@ from django.conf import settings
 
 from domain.modello import Variabile
 from domain.porte import IConfigurazione
+from gestione.models import FonteMeteo
 
 VALORI_PREDEFINITI = {
     "FONTI_ATTIVE": [
@@ -23,23 +24,49 @@ VALORI_PREDEFINITI = {
 
 
 class ConfigurazioneDjango(IConfigurazione):
-    """Implementazione di IConfigurazione basata su `settings.WEATHER_AGGREGATOR`.
+    """Implementazione di IConfigurazione basata su database (R-06) e settings.
 
-    In iterazione 1 i parametri sono letti dai settings; con R-06 e R-07 saranno
-    gestiti da Django Admin senza cambiare l'interfaccia verso il dominio.
-    I pesi non configurati valgono 1.0 (pesi uniformi, R-02).
+    Per le fonti meteorologiche legge il modello FonteMeteo (gestito in Django Admin).
+    Se la tabella FonteMeteo è vuota, usa settings.WEATHER_AGGREGATOR o VALORI_PREDEFINITI.
+    Gli altri parametri restano letti dai settings fino a R-07.
     """
 
     def _parametro(self, nome: str) -> object:
         configurati = getattr(settings, "WEATHER_AGGREGATOR", {})
         return configurati.get(nome, VALORI_PREDEFINITI[nome])
 
+    def _fonte_db(self, nome: str) -> FonteMeteo | None:
+        return FonteMeteo.objects.filter(nome=nome).first()
+
     def fonti_attive(self) -> list[str]:
+        if FonteMeteo.objects.exists():
+            return list(FonteMeteo.objects.filter(attiva=True).values_list("nome", flat=True))
         return list(self._parametro("FONTI_ATTIVE"))  # type: ignore[call-overload]
 
     def peso(self, fonte: str, variabile: Variabile) -> float:
+        record = self._fonte_db(fonte)
+        if record is not None:
+            return float(record.peso_iniziale)
         pesi = self._parametro("PESI")
         return float(pesi.get(fonte, 1.0))  # type: ignore[attr-defined]
+
+    def endpoint_fonte(self, fonte: str) -> str | None:
+        record = self._fonte_db(fonte)
+        if record is not None and record.endpoint_base:
+            return record.endpoint_base
+        return None
+
+    def timeout_per_fonte(self, fonte: str) -> float:
+        record = self._fonte_db(fonte)
+        if record is not None:
+            return float(record.timeout_secondi)
+        return self.timeout_fonte_secondi()
+
+    def attribuzione_fonte(self, fonte: str) -> str | None:
+        record = self._fonte_db(fonte)
+        if record is not None and record.attribuzione:
+            return record.attribuzione
+        return None
 
     def soglia_anomalia(self, variabile: Variabile) -> float:
         soglie = self._parametro("SOGLIE_ANOMALIA")

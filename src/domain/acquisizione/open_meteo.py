@@ -12,9 +12,17 @@ class OpenMeteoAdapter(AdattatoreMeteo):
     nome_fonte = "open_meteo"
     attribuzione = "Weather data by Open-Meteo.com"
 
-    def __init__(self, forecast_days: int = 4, timeout: float = 3.0) -> None:
+    def __init__(
+        self,
+        forecast_days: int = 4,
+        timeout: float = 3.0,
+        base_url: str | None = None,
+        attribuzione: str | None = None,
+    ) -> None:
         self.forecast_days = forecast_days
         self.timeout = timeout
+        self.base_url = base_url or self.BASE_URL
+        self.attribuzione = attribuzione or self.attribuzione
 
     def _scarica_json(self, lat: float, lon: float) -> dict:
         parametri = {
@@ -26,7 +34,7 @@ class OpenMeteoAdapter(AdattatoreMeteo):
         }
 
         try:
-            risposta = requests.get(self.BASE_URL, params=parametri, timeout=self.timeout)
+            risposta = requests.get(self.base_url, params=parametri, timeout=self.timeout)
             risposta.raise_for_status()
             dati = risposta.json()
         except (requests.RequestException, ValueError) as err:

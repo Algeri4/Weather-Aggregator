@@ -10,13 +10,14 @@ from django.test import Client
 from test_vista_previsione import LAT, LON, payload_met_norway, payload_open_meteo
 
 from domain.acquisizione import MetNorwayAdapter, OpenMeteoAdapter, WeatherApiAdapter
+from gestione.models import FonteMeteo
 from infrastruttura.cache import CacheDjango
 
 PARAMETRI = {"lat": LAT, "lon": LON, "durata": 6}
 
 
 @pytest.fixture(autouse=True)
-def _ambiente_isolato(settings, monkeypatch):
+def _ambiente_isolato(settings, monkeypatch, db):
     settings.CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
@@ -25,6 +26,7 @@ def _ambiente_isolato(settings, monkeypatch):
     }
     settings.WEATHER_AGGREGATOR = {"FONTI_ATTIVE": ["open_meteo", "met_norway", "weatherapi"]}
     monkeypatch.setenv("WEATHERAPI_KEY", "chiave-finta")
+    FonteMeteo.objects.all().delete()
     cache.clear()
 
 

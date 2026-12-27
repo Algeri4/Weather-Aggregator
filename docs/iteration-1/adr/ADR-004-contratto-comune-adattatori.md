@@ -48,18 +48,20 @@ from enum import Enum
 
 
 class Variabile(Enum):
-    TEMPERATURA = "temperatura"        # unità canonica: °C
+    TEMPERATURA = "temperatura"  # unità canonica: °C
     PRECIPITAZIONI = "precipitazioni"  # unità canonica: mm/h
-    VENTO = "vento"                    # unità canonica: km/h
+    VENTO = "vento"  # unità canonica: km/h
 
 
 @dataclass(frozen=True)
 class SerieGrezza:
     fonte: str
     variabile: Variabile
-    unita: str                    # unità della fonte, es. "m/s", "km/h", "°C", "mm"
+    unita: str  # unità della fonte, es. "m/s", "km/h", "°C", "mm"
     valori: list[tuple[datetime, float | None]] = field(default_factory=list)
-    stimati: frozenset[datetime] = frozenset()   # istanti con valore ricavato (§6), non fornito dalla fonte
+    stimati: frozenset[datetime] = (
+        frozenset()
+    )  # istanti con valore ricavato (§6), non fornito dalla fonte
 ```
 
 Il passo temporale non è un campo: può variare all'interno della stessa serie (MET Norway) e si ricava dai timestamp. Gli istanti della griglia che la fonte non copre diventano `None`.
@@ -72,8 +74,8 @@ class AdattatoreMeteo:
 
     def scarica_previsione(self, lat: float, lon: float) -> list[SerieGrezza]:
         """Una SerieGrezza per ciascuna delle tre variabili."""
-        dati = self._scarica_json(lat, lon)   # chiamata HTTP (codice attuale)
-        return self._converti(dati)           # parsing specifico della fonte
+        dati = self._scarica_json(lat, lon)  # chiamata HTTP (codice attuale)
+        return self._converti(dati)  # parsing specifico della fonte
 
     def _scarica_json(self, lat: float, lon: float) -> dict: ...
     def _converti(self, dati: dict) -> list[SerieGrezza]: ...

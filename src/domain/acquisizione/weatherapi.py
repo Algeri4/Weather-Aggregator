@@ -17,10 +17,19 @@ class WeatherApiAdapter(AdattatoreMeteo):
     nome_fonte = "weatherapi"
     attribuzione = "Powered by WeatherAPI.com"
 
-    def __init__(self, api_key: str, days: int = 3, timeout: float = 3.0) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        days: int = 3,
+        timeout: float = 3.0,
+        base_url: str | None = None,
+        attribuzione: str | None = None,
+    ) -> None:
         self.api_key = api_key.strip()
         self.days = days
         self.timeout = timeout
+        self.base_url = base_url or self.BASE_URL
+        self.attribuzione = attribuzione or self.attribuzione
 
     def _scarica_json(self, lat: float, lon: float) -> dict:
         if self.api_key == "":
@@ -35,7 +44,7 @@ class WeatherApiAdapter(AdattatoreMeteo):
         }
 
         try:
-            risposta = requests.get(self.BASE_URL, params=parametri, timeout=self.timeout)
+            risposta = requests.get(self.base_url, params=parametri, timeout=self.timeout)
             risposta.raise_for_status()
             dati = risposta.json()
         except (requests.RequestException, ValueError) as err:

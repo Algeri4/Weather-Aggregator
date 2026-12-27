@@ -66,7 +66,7 @@ class GestoreAcquisizione(IAcquisizione):
         return EsitoAcquisizione(
             serie=allineate,
             fonti_non_disponibili=non_disponibili,
-            attribuzioni={s.fonte: self.adattatori[s.fonte].attribuzione for s in allineate},
+            attribuzioni=self._costruisci_attribuzioni(allineate),
         )
 
     def _previsione_fonte(
@@ -93,3 +93,10 @@ class GestoreAcquisizione(IAcquisizione):
             raise
         self.cache.scrivi(chiave, grezze, self.configurazione.ttl_cache_secondi())
         return grezze
+
+    def _costruisci_attribuzioni(self, serie: list[SerieTemporale]) -> dict[str, str]:
+        attribuzioni: dict[str, str] = {}
+        for s in serie:
+            personalizzata = self.configurazione.attribuzione_fonte(s.fonte)
+            attribuzioni[s.fonte] = personalizzata or self.adattatori[s.fonte].attribuzione
+        return attribuzioni

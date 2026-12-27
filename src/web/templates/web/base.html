@@ -59,10 +59,13 @@
     }
     .marchio svg { width: 34px; height: 34px; }
     .testata-interno.centrata { justify-content: center; }
-    .ricerca-testata {
-      display: flex;
+    .ricerca-contenitore {
+      position: relative;
       flex: 1;
       max-width: 520px;
+    }
+    .ricerca-testata {
+      display: flex;
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 999px;
@@ -87,6 +90,41 @@
       cursor: pointer;
     }
     .ricerca-testata svg { width: 20px; height: 20px; }
+    .suggerimenti {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 10;
+      margin: 0;
+      padding: 0.3rem;
+      list-style: none;
+      background: var(--superficie);
+      border: 1px solid var(--bordo);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .suggerimenti[hidden] { display: none; }
+    .suggerimenti a {
+      display: block;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      color: var(--testo);
+      text-decoration: none;
+    }
+    .suggerimenti a:hover,
+    .suggerimenti a.attivo { background: var(--superficie-2); }
+    .suggerimenti .nota { padding: 0.6rem 0.8rem; margin: 0; }
+    .indietro {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      margin-bottom: 0.8rem;
+      color: var(--testo-tenue);
+      text-decoration: none;
+      font-size: 0.95rem;
+    }
+    .indietro:hover { color: var(--testo); }
     main {
       max-width: 1100px;
       margin: 0 auto;
@@ -206,15 +244,116 @@
         Weather Aggregator
       </a>
       {% block ricerca_testata %}
-      <form class="ricerca-testata" action="/cerca" method="get" role="search">
-        <input id="q" name="q" type="search" aria-label="Località" value="{{ query|default:'' }}"
-          placeholder="Cerca località (es. Bergamo, Roma…)">
-        <button type="submit" aria-label="Cerca">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-          </svg>
-        </button>
-      </form>
+      <div class="ricerca-contenitore">
+        <form class="ricerca-testata" action="/cerca" method="get" role="search">
+          <input id="q" name="q" type="search" aria-label="Località" value="{{ query|default:'' }}"
+            placeholder="Cerca località (es. Bergamo, Roma…)" autocomplete="off"
+            aria-controls="suggerimenti" aria-expanded="false">
+          <button type="submit" aria-label="Cerca">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+            </svg>
+          </button>
+        </form>
+        <ul id="suggerimenti" class="suggerimenti" role="listbox" aria-label="Località suggerite" hidden></ul>
+      </div>
+      <script>
+        // Suggerimenti nella ricerca della testata: riusa la pagina /cerca (stesso servizio di
+        // geocoding, con la sua cache) e mostra al massimo 3 località. Senza JavaScript il modulo
+        // porta alla pagina dei risultati come prima.
+        (function () {
+          const MAX_RISULTATI = 3;
+          const ATTESA_MS = 350;
+          const campo = document.getElementById("q");
+          const elenco = document.getElementById("suggerimenti");
+          let timer = null;
+          let richiesta = 0;
+          let attivo = -1;
+
+          function chiudi() {
+            elenco.hidden = true;
+            elenco.replaceChildren();
+            campo.setAttribute("aria-expanded", "false");
+            attivo = -1;
+          }
+
+          function mostraNota(testo) {
+            const voce = document.createElement("li");
+            voce.className = "nota";
+            voce.textContent = testo;
+            elenco.replaceChildren(voce);
+            elenco.hidden = false;
+          }
+
+          function mostra(link) {
+            elenco.replaceChildren();
+            link.slice(0, MAX_RISULTATI).forEach(function (originale) {
+              const nome = originale.querySelector("strong").textContent;
+              const dettaglio = originale.textContent.split("—")[0].trim().slice(nome.length);
+              const voce = document.createElement("li");
+              const a = document.createElement("a");
+              a.href = originale.getAttribute("href");
+              a.setAttribute("role", "option");
+              const forte = document.createElement("strong");
+              forte.textContent = nome;
+              a.append(forte, document.createTextNode(dettaglio));
+              voce.append(a);
+              elenco.append(voce);
+            });
+            elenco.hidden = false;
+            campo.setAttribute("aria-expanded", "true");
+            attivo = -1;
+          }
+
+          async function cerca(testo) {
+            const numero = ++richiesta;
+            try {
+              const risposta = await fetch("/cerca?q=" + encodeURIComponent(testo));
+              const html = await risposta.text();
+              if (numero !== richiesta) return; // è già partita una ricerca più recente
+              const pagina = new DOMParser().parseFromString(html, "text/html");
+              const link = Array.from(pagina.querySelectorAll("a.risultato"));
+              if (link.length) {
+                mostra(link);
+              } else {
+                mostraNota(risposta.ok ? "Nessuna località trovata." : "Ricerca non disponibile.");
+              }
+            } catch (errore) {
+              if (numero === richiesta) mostraNota("Ricerca non disponibile.");
+            }
+          }
+
+          campo.addEventListener("input", function () {
+            clearTimeout(timer);
+            const testo = campo.value.trim();
+            if (testo.length < 2) {
+              richiesta++;
+              chiudi();
+              return;
+            }
+            timer = setTimeout(function () { cerca(testo); }, ATTESA_MS);
+          });
+
+          campo.addEventListener("keydown", function (evento) {
+            const voci = Array.from(elenco.querySelectorAll("a"));
+            if (evento.key === "Escape") {
+              chiudi();
+            } else if (voci.length && (evento.key === "ArrowDown" || evento.key === "ArrowUp")) {
+              evento.preventDefault();
+              const passo = evento.key === "ArrowDown" ? 1 : -1;
+              attivo = (attivo + passo + voci.length) % voci.length;
+              voci.forEach(function (v, i) { v.classList.toggle("attivo", i === attivo); });
+            } else if (evento.key === "Enter" && attivo >= 0 && voci[attivo]) {
+              evento.preventDefault();
+              window.location.href = voci[attivo].href;
+            }
+          });
+
+          document.addEventListener("click", function (evento) {
+            if (!evento.target.closest(".ricerca-contenitore")) chiudi();
+          });
+        })();
+      </script>
       {% endblock %}
     </div>
   </header>

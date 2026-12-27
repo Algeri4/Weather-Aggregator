@@ -6,6 +6,7 @@ from domain.localizzazione import ErroreGeocoding, GeocoderOpenMeteo
 from domain.modello import ErroreIntervallo, IntervalloTemporale, Localita, Variabile
 from domain.servizio_previsioni import ErroreFontiInsufficienti
 from weather_aggregator.composizione import costruisci_servizio, costruisci_servizio_ricerca
+from web.attuali import condizioni_attuali
 from web.concordanza import costruisci_concordanza
 from web.confronto import costruisci_confronto
 
@@ -84,10 +85,9 @@ def previsione(request: HttpRequest) -> HttpResponse:
         contesto["messaggio"] = str(err)
         return render(request, "web/previsione.html", contesto, status=400)
 
+    servizio = costruisci_servizio()
     try:
-        contesto["previsione"] = costruisci_servizio().ottieni_previsione(
-            localita, variabile, intervallo
-        )
+        contesto["previsione"] = servizio.ottieni_previsione(localita, variabile, intervallo)
     except ErroreFontiInsufficienti as err:
         contesto["messaggio"] = (
             "Meno di due fonti meteorologiche hanno fornito dati per l'intervallo scelto."
@@ -97,6 +97,7 @@ def previsione(request: HttpRequest) -> HttpResponse:
     contesto["fonti_non_disponibili"] = contesto["previsione"].fonti_non_disponibili
     contesto["confronto"] = costruisci_confronto(contesto["previsione"])
     contesto["concordanza"] = costruisci_concordanza(contesto["previsione"])
+    contesto["attuali"] = condizioni_attuali(servizio, localita, timezone.now())
     return render(request, "web/previsione.html", contesto)
 
 

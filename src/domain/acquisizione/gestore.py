@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import cast
 
@@ -50,13 +51,19 @@ class GestoreAcquisizione(IAcquisizione):
     ) -> EsitoAcquisizione:
         serie: list[SerieTemporale] = []
         non_disponibili: list[str] = []
-        for nome in self.configurazione.fonti_attive():
-            adattatore = self.adattatori.get(nome)
-            if adattatore is None:
-                continue
+        attivi = [
+            self.adattatori[nome]
+            for nome in self.configurazione.fonti_attive()
+            if nome in self.adattatori
+        ]
+        for adattatore, risultato in zip(
+            attivi, self._previsioni_fonti(attivi, localita), strict=True
+        ):
+            nome = adattatore.nome_fonte
             try:
-                grezze = self._previsione_fonte(adattatore, localita)
-                grezza = next((g for g in grezze if g.variabile is variabile), None)
+                if isinstance(risultato, ErroreSorgenteMeteo):
+                    raise risultato
+                grezza = next((g for g in risultato if g.variabile is variabile), None)
                 if grezza is None:
                     raise ErroreSorgenteMeteo(f"{nome}: variabile {variabile.value} assente.")
                 serie.append(self.normalizzazione.normalizza(grezza))
@@ -71,30 +78,54 @@ class GestoreAcquisizione(IAcquisizione):
             attribuzioni=self._costruisci_attribuzioni(allineate),
         )
 
-    def _previsione_fonte(
-        self, adattatore: AdattatoreMeteo, localita: Localita
-    ) -> list[SerieGrezza]:
-        """Una sola chiamata per fonte e località: la risposta contiene tutte le variabili.
+    def _previsioni_fonti(
+        self, adattatori: list[AdattatoreMeteo], localita: Localita
+    ) -> list[list[SerieGrezza] | ErroreSorgenteMeteo]:
+        """Previsioni di tutte le fonti, con le chiamate HTTP eseguite in parallelo (NF-01).
 
-        Anche gli errori vengono memorizzati, con un TTL più breve: finché non scade,
-        la fonte risulta non disponibile senza essere richiamata.
+        Letture e scritture della cache restano nel thread principale (la cache Django usa
+        il database); nei thread si eseguono solo i download delle fonti non in cache.
+        Il tempo di attesa è quindi quello della fonte più lenta, non la somma dei tempi.
         """
         # TODO: per MET Norway rispettare gli header Expires / If-Modified-Since.
-        chiave = (
-            f"meteo:{adattatore.nome_fonte}:{localita.latitudine:.4f}:{localita.longitudine:.4f}"
-        )
-        in_cache = self.cache.leggi(chiave)
-        if in_cache == _FONTE_IN_ERRORE:
-            raise ErroreSorgenteMeteo(f"{adattatore.nome_fonte}: errore recente in cache.")
-        if in_cache is not None:
-            return cast(list[SerieGrezza], in_cache)
-        try:
-            grezze = adattatore.scarica_previsione(localita.latitudine, localita.longitudine)
-        except ErroreSorgenteMeteo:
+        risultati: list[list[SerieGrezza] | ErroreSorgenteMeteo | None] = []
+        da_scaricare: list[int] = []
+        for indice, adattatore in enumerate(adattatori):
+            in_cache = self.cache.leggi(self._chiave(adattatore, localita))
+            if in_cache == _FONTE_IN_ERRORE:
+                risultati.append(
+                    ErroreSorgenteMeteo(f"{adattatore.nome_fonte}: errore recente in cache.")
+                )
+            elif in_cache is not None:
+                risultati.append(cast(list[SerieGrezza], in_cache))
+            else:
+                risultati.append(None)
+                da_scaricare.append(indice)
+        if da_scaricare:
+            with ThreadPoolExecutor(max_workers=len(da_scaricare)) as esecutore:
+                scaricati = list(
+                    esecutore.map(lambda i: _scarica(adattatori[i], localita), da_scaricare)
+                )
+            for indice, esito in zip(da_scaricare, scaricati, strict=True):
+                self._memorizza(adattatori[indice], localita, esito)
+                risultati[indice] = esito
+        return cast(list[list[SerieGrezza] | ErroreSorgenteMeteo], risultati)
+
+    def _memorizza(
+        self,
+        adattatore: AdattatoreMeteo,
+        localita: Localita,
+        esito: list[SerieGrezza] | ErroreSorgenteMeteo,
+    ) -> None:
+        chiave = self._chiave(adattatore, localita)
+        if isinstance(esito, ErroreSorgenteMeteo):
             self.cache.scrivi(chiave, _FONTE_IN_ERRORE, self.configurazione.ttl_errore_secondi())
-            raise
-        self.cache.scrivi(chiave, grezze, self.configurazione.ttl_cache_secondi())
-        return grezze
+        else:
+            self.cache.scrivi(chiave, esito, self.configurazione.ttl_cache_secondi())
+
+    @staticmethod
+    def _chiave(adattatore: AdattatoreMeteo, localita: Localita) -> str:
+        return f"meteo:{adattatore.nome_fonte}:{localita.latitudine:.4f}:{localita.longitudine:.4f}"
 
     def _costruisci_attribuzioni(self, serie: list[SerieTemporale]) -> dict[str, str]:
         attribuzioni: dict[str, str] = {}
@@ -102,3 +133,13 @@ class GestoreAcquisizione(IAcquisizione):
             personalizzata = self.configurazione.attribuzione_fonte(s.fonte)
             attribuzioni[s.fonte] = personalizzata or self.adattatori[s.fonte].attribuzione
         return attribuzioni
+
+
+def _scarica(
+    adattatore: AdattatoreMeteo, localita: Localita
+) -> list[SerieGrezza] | ErroreSorgenteMeteo:
+    """Download di una fonte; l'errore è restituito invece che sollevato, per il thread pool."""
+    try:
+        return adattatore.scarica_previsione(localita.latitudine, localita.longitudine)
+    except ErroreSorgenteMeteo as errore:
+        return errore

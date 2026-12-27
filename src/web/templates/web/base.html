@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titolo %}Weather Aggregator{% endblock %}</title>
+  <style>
+    :root {
+      --sfondo: #1f2429;
+      --superficie: #2a3037;
+      --superficie-2: #333a42;
+      --bordo: #414a54;
+      --testo: #e9eef3;
+      --testo-tenue: #a3afbb;
+      --primario: #1565c0;
+      --primario-scuro: #0d3f73;
+      --accento: #5aa9ff;
+      --avviso-sfondo: #4a3b14;
+      --avviso-bordo: #d9a521;
+      --errore: #f07167;
+      --buono: #4cc38a;
+      --temperatura: #ff9f43;
+      --pioggia: #5aa9ff;
+      --vento: #9ad1c8;
+      --raggio: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--sfondo);
+      color: var(--testo);
+      line-height: 1.45;
+    }
+    a { color: var(--accento); }
+    .testata {
+      background: linear-gradient(135deg, var(--primario-scuro), var(--primario));
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    .testata-interno {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .marchio {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .marchio svg { width: 34px; height: 34px; }
+    .testata-interno.centrata { justify-content: center; }
+    .ricerca-testata {
+      display: flex;
+      flex: 1;
+      max-width: 520px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .ricerca-testata input[type="search"] {
+      flex: 1;
+      padding: 0.6rem 1rem;
+      font-size: 1rem;
+      color: #ffffff;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      outline: none;
+    }
+    .ricerca-testata input::placeholder { color: rgba(255, 255, 255, 0.7); }
+    .ricerca-testata button {
+      padding: 0 1rem;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .ricerca-testata svg { width: 20px; height: 20px; }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 2rem;
+    }
+    h1 { font-size: 1.6rem; margin: 0.2rem 0 1rem; }
+    h2 {
+      font-size: 1.2rem;
+      margin: 0 0 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .scheda {
+      background: var(--superficie);
+      border: 1px solid var(--bordo);
+      border-radius: var(--raggio);
+      padding: 1.1rem 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+    .nota { font-size: 0.875rem; color: var(--testo-tenue); }
+    .avviso {
+      padding: 0.75rem 1rem;
+      background: var(--avviso-sfondo);
+      border: 1px solid var(--avviso-bordo);
+      border-radius: 8px;
+      margin: 0 0 1rem;
+    }
+    .icona { width: 22px; height: 22px; flex: none; }
+    .icona-grande { width: 44px; height: 44px; }
+    .icona-temperatura { color: var(--temperatura); }
+    .icona-precipitazioni { color: var(--pioggia); }
+    .icona-vento { color: var(--vento); }
+    form.filtri {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: flex-end;
+    }
+    form.filtri label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.85rem;
+      color: var(--testo-tenue);
+      gap: 0.3rem;
+    }
+    select, .pulsante, input[type="search"] {
+      padding: 0.55rem 0.7rem;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--bordo);
+      background: var(--superficie-2);
+      color: var(--testo);
+    }
+    .pulsante, button[type="submit"].pulsante {
+      background: var(--primario);
+      border-color: var(--primario);
+      color: #ffffff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .pulsante:hover { background: #1976d2; }
+    .scorrevole { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 0.5rem 0.6rem;
+      border-bottom: 1px solid var(--bordo);
+      text-align: right;
+      white-space: nowrap;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    thead th {
+      background: var(--superficie-2);
+      color: var(--testo-tenue);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+    thead th strong { color: var(--testo); }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+    td.mancante { color: var(--testo-tenue); }
+    tr.bassa-concordanza { background: rgba(240, 113, 103, 0.14); }
+    tr.con-outlier { background: rgba(217, 165, 33, 0.12); }
+    td.outlier { color: var(--errore); font-weight: 700; }
+    .grafico { position: relative; height: 300px; margin: 0.5rem 0 0.75rem; }
+    footer {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1rem 1rem 2rem;
+      font-size: 0.85rem;
+      color: var(--testo-tenue);
+      border-top: 1px solid var(--bordo);
+    }
+    footer p { margin: 0.2rem 0; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    if (typeof Chart !== "undefined") {
+      Chart.defaults.color = "#a3afbb";
+      Chart.defaults.borderColor = "rgba(255, 255, 255, 0.08)";
+    }
+  </script>
+</head>
+<body>
+  <header class="testata">
+    <div class="testata-interno{% block classe_testata %}{% endblock %}">
+      <a class="marchio" href="/">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="18" cy="18" r="8" fill="#ffd166"/>
+          <path d="M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-1 13z" fill="#ffffff"/>
+        </svg>
+        Weather Aggregator
+      </a>
+      {% block ricerca_testata %}
+      <form class="ricerca-testata" action="/cerca" method="get" role="search">
+        <input id="q" name="q" type="search" aria-label="Località" value="{{ query|default:'' }}"
+          placeholder="Cerca località (es. Bergamo, Roma…)">
+        <button type="submit" aria-label="Cerca">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+        </button>
+      </form>
+      {% endblock %}
+    </div>
+  </header>
+
+  <main>
+    {% block contenuto %}{% endblock %}
+  </main>
+
+  <footer>
+    {% block attribuzioni %}{% endblock %}
+  </footer>
+</body>
+</html>

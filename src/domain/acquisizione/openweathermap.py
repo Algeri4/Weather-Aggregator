@@ -14,9 +14,17 @@ class OpenWeatherMapAdapter(AdattatoreMeteo):
     nome_fonte = "openweathermap"
     attribuzione = "Weather data provided by OpenWeather"
 
-    def __init__(self, api_key: str, timeout: float = 3.0) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        timeout: float = 3.0,
+        base_url: str | None = None,
+        attribuzione: str | None = None,
+    ) -> None:
         self.api_key = api_key.strip()
         self.timeout = timeout
+        self.base_url = base_url or self.BASE_URL
+        self.attribuzione = attribuzione or self.attribuzione
 
     def _scarica_json(self, lat: float, lon: float) -> dict:
         if self.api_key == "":
@@ -30,7 +38,7 @@ class OpenWeatherMapAdapter(AdattatoreMeteo):
         }
 
         try:
-            risposta = requests.get(self.BASE_URL, params=parametri, timeout=self.timeout)
+            risposta = requests.get(self.base_url, params=parametri, timeout=self.timeout)
             risposta.raise_for_status()
             dati = risposta.json()
         except (requests.RequestException, ValueError) as err:

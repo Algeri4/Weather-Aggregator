@@ -48,3 +48,15 @@ class IConfigurazione(ABC):
     @abstractmethod
     def timeout_fonte_secondi(self) -> float:
         """Tempo massimo di attesa della risposta di una fonte (NF-01)."""
+
+    def endpoint_fonte(self, fonte: str) -> str | None:
+        """Endpoint base personalizzato della fonte, o None per usare il default (R-06)."""
+        return None
+
+    def timeout_per_fonte(self, fonte: str) -> float:
+        """Timeout in secondi per la singola fonte (R-06, NF-01)."""
+        return self.timeout_fonte_secondi()
+
+    def attribuzione_fonte(self, fonte: str) -> str | None:
+        """Testo di attribuzione personalizzato, o None per usare il default (R-06, V-02)."""
+        return None

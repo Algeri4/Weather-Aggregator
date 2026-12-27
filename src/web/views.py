@@ -7,6 +7,7 @@ from django.utils import timezone
 from dotenv import load_dotenv
 
 from domain.acquisizione import (
+    AdattatoreMeteo,
     GestoreAcquisizione,
     MetNorwayAdapter,
     OpenMeteoAdapter,
@@ -30,19 +31,55 @@ from web.confronto import costruisci_confronto
 load_dotenv(settings.BASE_DIR.parent / ".env")
 
 
-def _costruisci_servizio() -> ServizioPrevisioni:
-    """Composizione delle dipendenze: le implementazioni Django delle porte vengono
-    passate al dominio, che resta indipendente dal framework (ADR-001)."""
+def _costruisci_adattatori(configurazione: ConfigurazioneDjango) -> list[AdattatoreMeteo]:
+    return [
+        OpenMeteoAdapter(
+            timeout=configurazione.timeout_per_fonte("open_meteo"),
+            base_url=configurazione.endpoint_fonte("open_meteo"),
+            attribuzione=configurazione.attribuzione_fonte("open_meteo"),
+        ),
+        MetNorwayAdapter(
+            timeout=configurazione.timeout_per_fonte("met_norway"),
+            base_url=configurazione.endpoint_fonte("met_norway"),
+            attribuzione=configurazione.attribuzione_fonte("met_norway"),
+        ),
+        VisualCrossingAdapter(
+            api_key=os.getenv("VISUAL_CROSSING_API_KEY", ""),
+            timeout=configurazione.timeout_per_fonte("visual_crossing"),
+            base_url=configurazione.endpoint_fonte("visual_crossing"),
+            attribuzione=configurazione.attribuzione_fonte("visual_crossing"),
+        ),
+        WeatherApiAdapter(
+            api_key=os.getenv("WEATHERAPI_KEY", ""),
+            timeout=configurazione.timeout_per_fonte("weatherapi"),
+            base_url=configurazione.endpoint_fonte("weatherapi"),
+            attribuzione=configurazione.attribuzione_fonte("weatherapi"),
+        ),
+        OpenWeatherMapAdapter(
+            api_key=os.getenv("OPENWEATHER_API_KEY", ""),
+            timeout=configurazione.timeout_per_fonte("openweathermap"),
+            base_url=configurazione.endpoint_fonte("openweathermap"),
+            attribuzione=configurazione.attribuzione_fonte("openweathermap"),
+        ),
+    ]
+
+
+def _costruisci_servizio_ricerca() -> ServizioPrevisioni:
+    """Istanzia solo la localizzazione, senza interrogare il DB per le fonti meteo."""
     cache = CacheDjango()
     configurazione = ConfigurazioneDjango()
-    timeout = configurazione.timeout_fonte_secondi()
-    adattatori = [
-        OpenMeteoAdapter(timeout=timeout),
-        MetNorwayAdapter(timeout=timeout),
-        VisualCrossingAdapter(api_key=os.getenv("VISUAL_CROSSING_API_KEY", ""), timeout=timeout),
-        WeatherApiAdapter(api_key=os.getenv("WEATHERAPI_KEY", ""), timeout=timeout),
-        OpenWeatherMapAdapter(api_key=os.getenv("OPENWEATHER_API_KEY", ""), timeout=timeout),
-    ]
+    return ServizioPrevisioni(
+        localizzazione=GeocoderOpenMeteo(
+            cache=cache, ttl_secondi=configurazione.ttl_geocoding_secondi()
+        )
+    )
+
+
+def _costruisci_servizio() -> ServizioPrevisioni:
+    """Composizione delle dipendenze: passa le porte Django al dominio (ADR-001)."""
+    cache = CacheDjango()
+    configurazione = ConfigurazioneDjango()
+    adattatori = _costruisci_adattatori(configurazione)
     acquisizione = GestoreAcquisizione(adattatori, Normalizzatore(), cache, configurazione)
     return ServizioPrevisioni(
         localizzazione=GeocoderOpenMeteo(
@@ -79,7 +116,7 @@ def _risposta_ricerca(
     contesto: dict[str, object],
 ) -> HttpResponse:
     try:
-        risultati = _costruisci_servizio().cerca_localita(query)
+        risultati = _costruisci_servizio_ricerca().cerca_localita(query)
     except ErroreGeocoding:
         contesto["messaggio"] = "Servizio di ricerca località temporaneamente non disponibile."
         return render(request, "web/cerca.html", contesto, status=503)

@@ -23,12 +23,11 @@ def previsione(request: HttpRequest) -> JsonResponse:
         risposta = _errore(405, "metodo_non_consentito", "È ammesso solo il metodo GET.")
         risposta["Allow"] = "GET"
         return risposta
-        
+
     esito = AutenticazioneApiKeyDjango().valida_chiave(request.headers.get("X-API-Key"))
     if not esito.autorizzato:
         return _errore(esito.codice_http, esito.codice_errore, esito.motivo)
-        
-        
+
     try:
         richiesta = leggi_richiesta(request.GET, timezone.now())
     except ParametriNonValidi as err:

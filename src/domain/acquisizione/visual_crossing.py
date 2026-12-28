@@ -51,14 +51,37 @@ class VisualCrossingAdapter(AdattatoreMeteo):
 
         return dati
 
+    def scarica_previsione_e_osservazioni(
+        self, lat: float, lon: float
+    ) -> tuple[list[SerieGrezza], list[SerieGrezza]]:
+        """Esegue una sola chiamata HTTP e separa previsioni ('fcst') e osservazioni ('obs')."""
+        dati = self._scarica_json(lat, lon)
+        try:
+            previsioni = self._converti_con_filtro(dati, sorgente="fcst")
+            osservazioni = self._converti_con_filtro(dati, sorgente="obs")
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError) as err:
+            raise ErroreSorgenteMeteo(
+                f"Formato della risposta non valido per la fonte {self.nome_fonte}."
+            ) from err
+        return previsioni, osservazioni
+
     def _converti(self, dati: dict) -> list[SerieGrezza]:
+        return self._converti_con_filtro(dati)
+
+    def _converti_con_filtro(self, dati: dict, sorgente: str | None = None) -> list[SerieGrezza]:
         costruttore = CostruttoreSerie(
             self.nome_fonte,
-            {Variabile.TEMPERATURA: "°C", Variabile.PRECIPITAZIONI: "mm", Variabile.VENTO: "km/h"},
+            {
+                Variabile.TEMPERATURA: "°C",
+                Variabile.PRECIPITAZIONI: "mm",
+                Variabile.VENTO: "km/h",
+            },
         )
         fuso = ZoneInfo(dati.get("timezone") or "UTC")
         for giorno in dati["days"]:
             for ora in giorno.get("hours", []):
+                if sorgente is not None and ora.get("source") != sorgente:
+                    continue
                 istante = self._istante(giorno, ora, fuso)
                 costruttore.aggiungi(Variabile.TEMPERATURA, istante, ora.get("temp"))
                 costruttore.aggiungi(Variabile.PRECIPITAZIONI, istante, ora.get("precip"))

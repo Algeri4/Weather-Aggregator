@@ -19,7 +19,8 @@ LAT, LON = 45.6960, 9.6672
 
 def ora() -> datetime:
     return datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
-    
+
+
 def parametri(**altri) -> dict:
     adesso = ora()
     base = {
@@ -28,7 +29,7 @@ def parametri(**altri) -> dict:
         "fine": (adesso + timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     return {**base, **altri}
-    
+
 
 def test_api_key_mancante_restituisce_401():
     risposta = Client().get(URL, parametri(lat=LAT, lon=LON))
@@ -78,4 +79,3 @@ def test_rotazione_invalida_vecchia_chiave():
     assert nuova != vecchia
     risposta_vecchia = Client(headers={"X-API-Key": vecchia}).get(URL, parametri(lat=LAT, lon=LON))
     assert risposta_vecchia.status_code == 401
-

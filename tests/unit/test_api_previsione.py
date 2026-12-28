@@ -28,6 +28,7 @@ def _ambiente_isolato(settings, db):
     FonteMeteo.objects.all().delete()
     cache.clear()
 
+
 @pytest.fixture
 def api_client() -> Client:
     ApiKeyClient.objects.all().delete()
@@ -38,6 +39,7 @@ def api_client() -> Client:
         chiave_hash=chiave_hash,
     )
     return Client(headers={"X-API-Key": chiave})
+
 
 def ora() -> datetime:
     return datetime.now(UTC).replace(minute=0, second=0, microsecond=0)

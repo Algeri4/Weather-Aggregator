@@ -54,7 +54,7 @@ def api_client(ambiente) -> Client:
         chiave_hash=chiave_hash,
     )
     return Client(headers={"X-API-Key": chiave})
-    
+
 
 # --- Modello e configurazione -----------------------------------------------------------
 

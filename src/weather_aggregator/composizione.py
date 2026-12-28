@@ -20,6 +20,8 @@ from domain.normalizzazione import Normalizzatore
 from domain.servizio_previsioni import ServizioPrevisioni
 from gestione.configurazione import ConfigurazioneDjango
 from infrastruttura.cache import CacheDjango
+from infrastruttura.persistenza import PersistenzaDjango
+from storico.servizio import ServizioRaccoltaStorico
 
 # Chiavi API delle fonti dal file .env nella root del repository (NF-02: mai versionato).
 # Caricate qui e non in settings.py: le variabili POSTGRES_* del .env servono solo ai
@@ -84,4 +86,15 @@ def costruisci_servizio() -> ServizioPrevisioni:
         acquisizione=acquisizione,
         analisi=MotoreAnalisi(configurazione),
         configurazione=configurazione,
+    )
+
+
+def costruisci_servizio_raccolta() -> ServizioRaccoltaStorico:
+    """Costruisce il servizio di raccolta periodica dello storico (R-10)."""
+    configurazione = ConfigurazioneDjango()
+    return ServizioRaccoltaStorico(
+        adattatori=_costruisci_adattatori(configurazione),
+        normalizzazione=Normalizzatore(),
+        configurazione=configurazione,
+        persistenza=PersistenzaDjango(),
     )

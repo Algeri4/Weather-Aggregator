@@ -114,11 +114,15 @@ Weather-Aggregator/
 │   │   ├── ApiRequestDescription.md    # Fonti meteo: richieste, campi, unità, termini d'uso
 │   │   ├── architecture/               # Diagrammi dei componenti e di deployment, architettura.md
 │   │   └── requirements/               # Diagramma dei casi d'uso e requisiti.md
-│   └── iteration-1/
-│       ├── Doc_I1.md                   # Documento dell'iterazione 1
-│       ├── caching_pseudocodice_complessita.md   # Caching (R-05): pseudocodice e complessità
-│       ├── adr/                        # ADR-004 (contratto comune degli adattatori)
-│       └── architecture/               # Diagrammi delle classi, dei componenti e di sequenza
+│   ├── iteration-1/
+│   │   ├── Doc_I1.md                   # Documento dell'iterazione 1
+│   │   ├── caching_pseudocodice_complessita.md   # Caching (R-05): pseudocodice e complessità
+│   │   ├── adr/                        # ADR-004 (contratto comune degli adattatori)
+│   │   └── architecture/               # Diagrammi delle classi, dei componenti e di sequenza
+│   └── iteration-2/
+│       ├── Doc_I2.md                   # Documento dell'iterazione 2
+│       ├── api.md                      # API REST: autenticazione, parametri, risposte ed errori
+│       └── architecture/               # Diagramma di sequenza S-03 (API REST)
 ├── reports/                            # Report di qualità per iterazione (iterN-*: pytest-cov, Ruff, Radon)
 ├── src/
 │   ├── manage.py                       # Entry point da riga di comando di Django
@@ -133,13 +137,14 @@ Weather-Aggregator/
 │   │   ├── normalizzazione/            # Conversione di unità e allineamento sulla griglia oraria
 │   │   └── analisi/                    # Statistiche, indice di concordanza, anomalie (MotoreAnalisi)
 │   ├── web/                            # App Django: viste /cerca e /previsione, template, Chart.js
-│   ├── api/                            # App Django: endpoint REST/JSON /api/v1/forecast/
-│   ├── gestione/                       # App Django: configurazione (ConfigurazioneDjango)
+│   ├── api/                            # App Django: endpoint REST/JSON /api/v1/forecast/ (API key)
+│   ├── gestione/                       # App Django: fonti, parametri di analisi e API key in Django
+│   │                                   #   Admin (ConfigurazioneDjango, autenticazione dei client)
 │   ├── storico/                        # App Django: storico delle previsioni (iterazione 3)
 │   └── infrastruttura/                 # App Django: cache (CacheDjango) e persistenza
 ├── tests/
 │   ├── fixtures/                       # Risposte JSON di esempio delle fonti, usate dai test
-│   └── unit/                           # Test di dominio, viste e cache, con HTTP simulato (responses)
+│   └── unit/                           # Test di dominio, viste, API, Admin e cache (HTTP simulato)
 ├── StarterKit/                         # Linee guida del corso
 ├── .env.example                        # Variabili d'ambiente richieste, senza valori
 ├── .gitignore

@@ -1,0 +1,119 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.15, pytest-8.4.2, pluggy-1.7.0
+django: version: 5.1.15, settings: weather_aggregator.settings (from ini)
+rootdir: C:\Users\mb240\Documents\GitHub\Weather-Aggregator
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-5.0.0, django-4.14.0
+collected 168 items / 2 deselected / 166 selected
+
+tests\unit\test_api_previsione.py .....................                  [ 12%]
+tests\unit\test_attuali.py ..                                            [ 13%]
+tests\unit\test_autenticazione_api.py .....                              [ 16%]
+tests\unit\test_cache_fallback.py .....                                  [ 19%]
+tests\unit\test_configurazione_fonti.py .......                          [ 24%]
+tests\unit\test_parametri_analisi.py ...............                     [ 33%]
+tests\unit\test_prestazioni.py ..                                        [ 34%]
+tests\unit\test_smoke.py .                                               [ 34%]
+tests\unit\test_vista_previsione.py .........                            [ 40%]
+tests\unit\test_vista_ricerca.py ......                                  [ 43%]
+tests\unit\test_adattatori_acquisizione.py ..........                    [ 50%]
+tests\unit\test_concordanza.py ........                                  [ 54%]
+tests\unit\test_configurazione_fonti.py ...                              [ 56%]
+tests\unit\test_confronto.py ...                                         [ 58%]
+tests\unit\test_conversione_adattatori.py .........                      [ 63%]
+tests\unit\test_gestore_acquisizione.py .........                        [ 69%]
+tests\unit\test_localizzazione.py ..........                             [ 75%]
+tests\unit\test_modello.py ...............                               [ 84%]
+tests\unit\test_motore_analisi.py .......                                [ 88%]
+tests\unit\test_normalizzazione.py ........                              [ 93%]
+tests\unit\test_parametri_analisi.py ......                              [ 96%]
+tests\unit\test_servizio_previsioni.py ....                              [ 99%]
+tests\unit\test_smoke.py .                                               [100%]
+
+---------- coverage: platform win32, python 3.13.15-final-0 ----------
+Name                                                       Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------------------------
+src\api\__init__.py                                            0      0   100%
+src\api\admin.py                                               0      0   100%
+src\api\apps.py                                                4      0   100%
+src\api\migrations\__init__.py                                 0      0   100%
+src\api\models.py                                              0      0   100%
+src\api\parametri.py                                          85      0   100%
+src\api\serializzazione.py                                    14      0   100%
+src\api\tests.py                                               0      0   100%
+src\api\urls.py                                                3      0   100%
+src\api\views.py                                              52      0   100%
+src\domain\__init__.py                                         0      0   100%
+src\domain\acquisizione\__init__.py                            8      0   100%
+src\domain\acquisizione\base.py                               47      3    94%   34, 91-92
+src\domain\acquisizione\gestore.py                            77      0   100%
+src\domain\acquisizione\met_norway.py                         39      0   100%
+src\domain\acquisizione\open_meteo.py                         33      0   100%
+src\domain\acquisizione\openweathermap.py                     33      2    94%   44-45
+src\domain\acquisizione\visual_crossing.py                    42      2    95%   49-50
+src\domain\acquisizione\weatherapi.py                         41      0   100%
+src\domain\analisi\__init__.py                                 4      0   100%
+src\domain\analisi\concordanza.py                              8      0   100%
+src\domain\analisi\motore.py                                  28      0   100%
+src\domain\analisi\statistiche.py                             13      0   100%
+src\domain\localizzazione\__init__.py                          3      0   100%
+src\domain\localizzazione\base.py                              6      0   100%
+src\domain\localizzazione\open_meteo_geocoding.py             51      0   100%
+src\domain\modello.py                                        117      0   100%
+src\domain\normalizzazione\__init__.py                         2      0   100%
+src\domain\normalizzazione\normalizzatore.py                  65      1    98%   117
+src\domain\porte.py                                           32      1    97%   58
+src\domain\servizio_previsioni.py                             41      0   100%
+src\gestione\__init__.py                                       0      0   100%
+src\gestione\admin.py                                         52     17    67%   31-32, 35-36, 81-94, 98-100, 104-106
+src\gestione\apps.py                                           4      0   100%
+src\gestione\autenticazione.py                                30      0   100%
+src\gestione\configurazione.py                                68      2    97%   111, 116
+src\gestione\migrations\0001_initial.py                        6      0   100%
+src\gestione\migrations\0002_popola_fonti_predefinite.py      13      3    77%   57-59
+src\gestione\migrations\0003_parametri_analisi.py              8      0   100%
+src\gestione\migrations\0004_apikeyclient.py                   4      0   100%
+src\gestione\migrations\__init__.py                            0      0   100%
+src\gestione\models.py                                        79      1    99%   166
+src\gestione\tests.py                                          0      0   100%
+src\gestione\views.py                                          0      0   100%
+src\infrastruttura\__init__.py                                 0      0   100%
+src\infrastruttura\admin.py                                    0      0   100%
+src\infrastruttura\apps.py                                     4      0   100%
+src\infrastruttura\cache.py                                    7      0   100%
+src\infrastruttura\migrations\0001_tabella_cache.py            7      0   100%
+src\infrastruttura\migrations\__init__.py                      0      0   100%
+src\infrastruttura\models.py                                   0      0   100%
+src\infrastruttura\tests.py                                    0      0   100%
+src\infrastruttura\views.py                                    0      0   100%
+src\manage.py                                                 11     11     0%   4-23
+src\storico\__init__.py                                        0      0   100%
+src\storico\admin.py                                           0      0   100%
+src\storico\apps.py                                            4      0   100%
+src\storico\migrations\__init__.py                             0      0   100%
+src\storico\models.py                                          0      0   100%
+src\storico\tests.py                                           0      0   100%
+src\storico\views.py                                           0      0   100%
+src\weather_aggregator\__init__.py                             0      0   100%
+src\weather_aggregator\asgi.py                                 4      4     0%   10-16
+src\weather_aggregator\composizione.py                        23      0   100%
+src\weather_aggregator\settings.py                            23      1    96%   85
+src\weather_aggregator\urls.py                                 3      0   100%
+src\weather_aggregator\wsgi.py                                 4      4     0%   10-16
+src\web\__init__.py                                            0      0   100%
+src\web\admin.py                                               0      0   100%
+src\web\apps.py                                                4      0   100%
+src\web\attuali.py                                            18      0   100%
+src\web\concordanza.py                                        33      0   100%
+src\web\confronto.py                                           7      0   100%
+src\web\migrations\__init__.py                                 0      0   100%
+src\web\models.py                                              0      0   100%
+src\web\tests.py                                               0      0   100%
+src\web\urls.py                                                3      0   100%
+src\web\views.py                                              78      0   100%
+----------------------------------------------------------------------------------------
+TOTAL                                                       1345     52    96%
+
+
+====================== 166 passed, 2 deselected in 8.21s ======================

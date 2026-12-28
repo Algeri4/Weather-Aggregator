@@ -2,7 +2,15 @@
 
 `GET /api/v1/forecast/` restituisce previsione aggregata, indice di concordanza e anomalie di una variabile.
 
-> **TODO (R-09):** l'endpoint non richiede ancora autenticazione e non va esposto pubblicamente.
+## Autenticazione (R-09)
+
+Ogni richiesta deve contenere l'API key del client nell'header `X-API-Key`:
+
+```text
+X-API-Key: <chiave fornita dall'amministratore>
+```
+
+Le chiavi sono create, ruotate e revocate dall'amministratore in Django Admin (*API key client*). La chiave in chiaro è mostrata una sola volta, alla creazione o alla rotazione; nel database è salvato solo il suo hash SHA-256 (NF-02).
 
 ## Parametri
 
@@ -82,9 +90,13 @@ Se una località non ha almeno due fonti e altre sì, il suo elemento contiene:
 
 | Status | `codice` | Caso |
 |---|---|---|
+| 401 | `api_key_mancante` | Header `X-API-Key` assente o vuoto |
+| 401 | `api_key_non_valida` | Chiave non registrata |
+| 403 | `api_key_revocata` | Chiave revocata dall'amministratore |
+| 403 | `api_key_scaduta` | Chiave oltre la data di scadenza |
 | 400 | `parametri_non_validi` | Parametri mancanti o non validi (tutti elencati in `dettagli`) |
 | 404 | `localita_non_trovata` | Nessuna località corrisponde al nome |
-| 405 | `metodo_non_consentito` | Metodo diverso da `GET` |
+| 405 | `metodo_non_consentito` | Metodo diverso da `GET` (verificato prima dell'API key) |
 | 503 | `geocoding_non_disponibile` | Servizio di geocoding in errore |
 | 503 | `fonti_insufficienti` | Nessuna località ha almeno due fonti. `dettagli` riporta `localita` e `fonti_non_disponibili` |
 

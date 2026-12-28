@@ -48,20 +48,18 @@ from enum import Enum
 
 
 class Variabile(Enum):
-    TEMPERATURA = "temperatura"  # unità canonica: °C
+    TEMPERATURA = "temperatura"        # unità canonica: °C
     PRECIPITAZIONI = "precipitazioni"  # unità canonica: mm/h
-    VENTO = "vento"  # unità canonica: km/h
+    VENTO = "vento"                    # unità canonica: km/h
 
 
 @dataclass(frozen=True)
 class SerieGrezza:
     fonte: str
     variabile: Variabile
-    unita: str  # unità della fonte, es. "m/s", "km/h", "°C", "mm"
+    unita: str                    # unità della fonte, es. "m/s", "km/h", "°C", "mm"
     valori: list[tuple[datetime, float | None]] = field(default_factory=list)
-    stimati: frozenset[datetime] = (
-        frozenset()
-    )  # istanti con valore ricavato (§6), non fornito dalla fonte
+    stimati: frozenset[datetime] = frozenset()   # istanti con valore ricavato (§6), non fornito dalla fonte
 ```
 
 Il passo temporale non è un campo: può variare all'interno della stessa serie (MET Norway) e si ricava dai timestamp. Gli istanti della griglia che la fonte non copre diventano `None`.
@@ -74,8 +72,8 @@ class AdattatoreMeteo:
 
     def scarica_previsione(self, lat: float, lon: float) -> list[SerieGrezza]:
         """Una SerieGrezza per ciascuna delle tre variabili."""
-        dati = self._scarica_json(lat, lon)  # chiamata HTTP (codice attuale)
-        return self._converti(dati)  # parsing specifico della fonte
+        dati = self._scarica_json(lat, lon)   # chiamata HTTP (codice attuale)
+        return self._converti(dati)           # parsing specifico della fonte
 
     def _scarica_json(self, lat: float, lon: float) -> dict: ...
     def _converti(self, dati: dict) -> list[SerieGrezza]: ...
@@ -120,10 +118,9 @@ Le fonti con passo maggiore di un'ora sono OpenWeatherMap (3 h) e MET Norway, ch
    Esempio: 4 °C alle 00:00 e 7 °C alle 03:00 danno 5 °C alle 01:00 e 6 °C alle 02:00. Non si estrapola: oltre l'ultimo istante noto il valore resta `None`.
 
 2. **Precipitazioni: ripartizione uniforme** della quantità cumulata sulle ore della finestra, a carico dell'adattatore perché il significato della finestra è specifico di ciascuna fonte.
-   - OpenWeatherMap: secondo la documentazione dell'endpoint *5 day / 3 hour forecast* (openweathermap.org/forecast5), `list.rain.3h` è il volume di pioggia delle ultime 3 ore e `list.dt` è espresso in UTC. La finestra è quindi (dt − 3 h, dt].
-   - Con la convenzione del §3.2, in cui il valore all'istante *t* si riferisce a [t − 1 h, t), la quantità *P* viene assegnata come *P*/3 agli istanti dt − 2 h, dt − 1 h e dt.
-   - Si somma `snow.3h` a `rain.3h` quando è presente. L'assenza del campo `rain` (o `snow`) indica 0 mm e non un dato mancante.
-   - MET Norway: dove fornisce solo `next_6_hours`, la quantità viene ripartita in modo analogo come *P*/6 sulle sei ore.
+    - OpenWeatherMap: secondo la documentazione dell'endpoint *5 day / 3 hour forecast* (openweathermap.org/forecast5), `list.rain.3h` è il volume di pioggia delle ultime 3 ore e `list.dt` è espresso in UTC. La finestra è quindi (dt − 3 h, dt].
+    - Con la convenzione del §3.2, in cui il valore all'istante *t* si riferisce a [t − 1 h, t), la quantità *P* viene assegnata come *P*/3 agli istanti dt − 2 h, dt − 1 h e dt.
+    - Si somma `snow.3h` a `rain.3h` quando è presente. L'assenza del campo `rain` (o `snow`) indica 0 mm e non un dato mancante.
+    - MET Norway: dove fornisce solo `next_6_hours`, la quantità viene ripartita in modo analogo come *P*/6 sulle sei ore.
 
 3. **Tracciabilità dei valori stimati.** I valori interpolati o ripartiti non sono forniti direttamente dalla fonte. L'adattatore registra in `SerieGrezza.stimati` gli istanti ripartiti, la `Normalizzazione` vi aggiunge quelli interpolati e il campo passa in `SerieTemporale`. Così il confronto tra fonti (R-03) può distinguere i valori stimati da quelli originali.
-

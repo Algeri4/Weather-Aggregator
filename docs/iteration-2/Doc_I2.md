@@ -177,15 +177,17 @@ Le modalità di esecuzione sono invariate rispetto all'iterazione 1 (Doc_I1 §5.
 | `test_attuali.py` | 2 | valori dell'ora corrente, fonti insufficienti | R-02 |
 | `test_modello.py` | 15 (+3) | intervalli dell'API entro l'orizzonte di 72 ore, estremi non orari | R-08 |
 | `test_vista_ricerca.py` | 6 (+1) | collegamento a Django Admin e richiesta di accesso | R-06 |
-| **Totale della suite** | **166** | | |
+| **Totale della suite** | **174** | | |
 
-Esito: **166 test superati**, 2 test `live` esclusi. I test `live`, eseguiti separatamente con le API key reali (`pytest -m live`), sono superati (report `reports/iter2-live.txt`): oltre al flusso completo dell'iterazione 1, `test_api_reali_parametri.py` verifica con le cinque fonti reali una previsione con passo di 3 ore e metodo mediana.
+Il totale comprende gli 8 test di `test_raccolta_storico.py`, relativi alla raccolta dello storico (R-10), sviluppata in anticipo rispetto all'iterazione 3 e documentata nella prossima iterazione.
+
+Esito: **174 test superati**, 2 test `live` esclusi. I test `live`, eseguiti separatamente con le API key reali (`pytest -m live`), sono superati (report `reports/iter2-live.txt`): oltre al flusso completo dell'iterazione 1, `test_api_reali_parametri.py` verifica con le cinque fonti reali una previsione con passo di 3 ore e metodo mediana.
 
 ### 5.3 Copertura e analisi statica (NF-04)
 
 | Controllo | Comando | Esito | Soglia NF-04 |
 |---|---|---|---|
-| Copertura del dominio | `pytest --cov` | 98,7% (690 istruzioni, 9 non coperte) | ≥ 80% |
+| Copertura del dominio | `pytest --cov` | 99,0% (702 istruzioni, 7 non coperte) | ≥ 80% |
 | Copertura complessiva | `pytest --cov` | 96% | — |
 | Analisi statica | `ruff check .` | 0 errori | 0 errori |
 | Complessità ciclomatica del dominio | `radon cc src/domain -a` | media A (2,58); massimo B (10) | nessuna funzione ≥ C |

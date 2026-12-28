@@ -5,29 +5,30 @@ rootdir: C:\Users\mb240\Documents\GitHub\Weather-Aggregator
 configfile: pyproject.toml
 testpaths: tests
 plugins: cov-5.0.0, django-4.14.0
-collected 168 items / 2 deselected / 166 selected
+collected 176 items / 2 deselected / 174 selected
 
 tests\unit\test_api_previsione.py .....................                  [ 12%]
 tests\unit\test_attuali.py ..                                            [ 13%]
 tests\unit\test_autenticazione_api.py .....                              [ 16%]
-tests\unit\test_cache_fallback.py .....                                  [ 19%]
-tests\unit\test_configurazione_fonti.py .......                          [ 24%]
-tests\unit\test_parametri_analisi.py ...............                     [ 33%]
-tests\unit\test_prestazioni.py ..                                        [ 34%]
-tests\unit\test_smoke.py .                                               [ 34%]
-tests\unit\test_vista_previsione.py .........                            [ 40%]
-tests\unit\test_vista_ricerca.py ......                                  [ 43%]
-tests\unit\test_adattatori_acquisizione.py ..........                    [ 50%]
-tests\unit\test_concordanza.py ........                                  [ 54%]
-tests\unit\test_configurazione_fonti.py ...                              [ 56%]
-tests\unit\test_confronto.py ...                                         [ 58%]
-tests\unit\test_conversione_adattatori.py .........                      [ 63%]
-tests\unit\test_gestore_acquisizione.py .........                        [ 69%]
-tests\unit\test_localizzazione.py ..........                             [ 75%]
-tests\unit\test_modello.py ...............                               [ 84%]
-tests\unit\test_motore_analisi.py .......                                [ 88%]
+tests\unit\test_cache_fallback.py .....                                  [ 18%]
+tests\unit\test_configurazione_fonti.py .......                          [ 22%]
+tests\unit\test_parametri_analisi.py ...............                     [ 31%]
+tests\unit\test_prestazioni.py ..                                        [ 32%]
+tests\unit\test_raccolta_storico.py ........                             [ 37%]
+tests\unit\test_smoke.py .                                               [ 37%]
+tests\unit\test_vista_previsione.py .........                            [ 43%]
+tests\unit\test_vista_ricerca.py ......                                  [ 46%]
+tests\unit\test_adattatori_acquisizione.py ..........                    [ 52%]
+tests\unit\test_concordanza.py ........                                  [ 56%]
+tests\unit\test_configurazione_fonti.py ...                              [ 58%]
+tests\unit\test_confronto.py ...                                         [ 60%]
+tests\unit\test_conversione_adattatori.py .........                      [ 65%]
+tests\unit\test_gestore_acquisizione.py .........                        [ 70%]
+tests\unit\test_localizzazione.py ..........                             [ 76%]
+tests\unit\test_modello.py ...............                               [ 85%]
+tests\unit\test_motore_analisi.py .......                                [ 89%]
 tests\unit\test_normalizzazione.py ........                              [ 93%]
-tests\unit\test_parametri_analisi.py ......                              [ 96%]
+tests\unit\test_parametri_analisi.py ......                              [ 97%]
 tests\unit\test_servizio_previsioni.py ....                              [ 99%]
 tests\unit\test_smoke.py .                                               [100%]
 
@@ -51,7 +52,7 @@ src\domain\acquisizione\gestore.py                            77      0   100%
 src\domain\acquisizione\met_norway.py                         39      0   100%
 src\domain\acquisizione\open_meteo.py                         33      0   100%
 src\domain\acquisizione\openweathermap.py                     33      2    94%   44-45
-src\domain\acquisizione\visual_crossing.py                    42      2    95%   49-50
+src\domain\acquisizione\visual_crossing.py                    54      0   100%
 src\domain\acquisizione\weatherapi.py                         41      0   100%
 src\domain\analisi\__init__.py                                 4      0   100%
 src\domain\analisi\concordanza.py                              8      0   100%
@@ -79,25 +80,31 @@ src\gestione\models.py                                        79      1    99%  
 src\gestione\tests.py                                          0      0   100%
 src\gestione\views.py                                          0      0   100%
 src\infrastruttura\__init__.py                                 0      0   100%
-src\infrastruttura\admin.py                                    0      0   100%
+src\infrastruttura\admin.py                                   22      0   100%
 src\infrastruttura\apps.py                                     4      0   100%
 src\infrastruttura\cache.py                                    7      0   100%
 src\infrastruttura\migrations\0001_tabella_cache.py            7      0   100%
+src\infrastruttura\migrations\0002_initial.py                  7      0   100%
 src\infrastruttura\migrations\__init__.py                      0      0   100%
-src\infrastruttura\models.py                                   0      0   100%
+src\infrastruttura\models.py                                  53      4    92%   46-47, 83, 115
+src\infrastruttura\persistenza.py                             35      2    94%   67, 78
 src\infrastruttura\tests.py                                    0      0   100%
 src\infrastruttura\views.py                                    0      0   100%
 src\manage.py                                                 11     11     0%   4-23
 src\storico\__init__.py                                        0      0   100%
 src\storico\admin.py                                           0      0   100%
 src\storico\apps.py                                            4      0   100%
+src\storico\management\__init__.py                             0      0   100%
+src\storico\management\commands\__init__.py                    0      0   100%
+src\storico\management\commands\raccogli_storico.py           12      2    83%   22-23
 src\storico\migrations\__init__.py                             0      0   100%
 src\storico\models.py                                          0      0   100%
+src\storico\servizio.py                                       63      0   100%
 src\storico\tests.py                                           0      0   100%
 src\storico\views.py                                           0      0   100%
 src\weather_aggregator\__init__.py                             0      0   100%
 src\weather_aggregator\asgi.py                                 4      4     0%   10-16
-src\weather_aggregator\composizione.py                        23      0   100%
+src\weather_aggregator\composizione.py                        28      0   100%
 src\weather_aggregator\settings.py                            23      1    96%   85
 src\weather_aggregator\urls.py                                 3      0   100%
 src\weather_aggregator\wsgi.py                                 4      4     0%   10-16
@@ -113,7 +120,7 @@ src\web\tests.py                                               0      0   100%
 src\web\urls.py                                                3      0   100%
 src\web\views.py                                              78      0   100%
 ----------------------------------------------------------------------------------------
-TOTAL                                                       1345     52    96%
+TOTAL                                                       1554     58    96%
 
 
-====================== 166 passed, 2 deselected in 8.21s ======================
+===================== 174 passed, 2 deselected in 11.80s ======================

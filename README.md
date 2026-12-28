@@ -97,6 +97,7 @@ Il sistema analizza le seguenti variabili, con un orizzonte di previsione di **7
 - **Documentazione delle iterazioni:**
   - [Iterazione 0](docs/iteration-0/Doc_I0.md)
   - [Iterazione 1](docs/iteration-1/Doc_I1.md)
+  - [Iterazione 2](docs/iteration-2/Doc_I2.md)
 
 
 ## 10. Struttura del repository
@@ -180,11 +181,17 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-L'applicazione è disponibile su http://127.0.0.1:8000. `migrate` serve alla prima esecuzione e dopo ogni nuova migrazione: crea, tra l'altro, la tabella della cache.
+L'applicazione è disponibile su http://127.0.0.1:8000. `migrate` serve alla prima esecuzione e dopo ogni nuova migrazione: crea, tra l'altro, la tabella della cache, le cinque fonti predefinite e i parametri di analisi iniziali.
+
+Le fonti, i parametri del motore di analisi e le API key dei client si gestiscono da Django Admin (http://127.0.0.1:8000/admin/, pulsante *Amministrazione* nelle pagine). Per accedere serve un utente amministratore, da creare una sola volta dalla cartella `src`:
+
+```bat
+python manage.py createsuperuser
+```
 
 ### 11.3 API REST
 
-`GET /api/v1/forecast/` restituisce in JSON la previsione aggregata, l'indice di concordanza e le anomalie. Parametri, risposte ed errori sono descritti in [`docs/iteration-2/api.md`](docs/iteration-2/api.md).
+`GET /api/v1/forecast/` restituisce in JSON la previsione aggregata, l'indice di concordanza e le anomalie. Ogni richiesta deve contenere nell'header `X-API-Key` una chiave creata da Django Admin (*API key client*). Autenticazione, parametri, risposte ed errori sono descritti in [`docs/iteration-2/api.md`](docs/iteration-2/api.md).
 
 ### 11.4 Test e controlli di qualità
 
@@ -207,6 +214,12 @@ docker compose up --build
 ```
 
 Avvia i container `app` (porta 8000), `scheduler` e `db` (PostgreSQL). All'avvio il container `app` applica le migrazioni, crea la tabella della cache e legge le API key dal file `.env` della cartella principale, se presente. L'applicazione è disponibile su http://127.0.0.1:8000.
+
+L'utente amministratore per Django Admin si crea nel container:
+
+```bat
+docker compose exec app python src/manage.py createsuperuser
+```
 
 I test si possono eseguire anche dentro il container:
 

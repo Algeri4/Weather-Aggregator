@@ -119,11 +119,13 @@ src\domain\acquisizione\open_meteo.py
     M 45:4 OpenMeteoAdapter._converti - A (3)
     M 27:4 OpenMeteoAdapter._scarica_json - A (2)
 src\domain\acquisizione\visual_crossing.py
+    M 71:4 VisualCrossingAdapter._converti_con_filtro - B (6)
     C 15:0 VisualCrossingAdapter - A (4)
-    M 54:4 VisualCrossingAdapter._converti - A (4)
     M 20:4 VisualCrossingAdapter.__init__ - A (3)
     M 32:4 VisualCrossingAdapter._scarica_json - A (3)
-    M 69:4 VisualCrossingAdapter._istante - A (2)
+    M 54:4 VisualCrossingAdapter.scarica_previsione_e_osservazioni - A (2)
+    M 92:4 VisualCrossingAdapter._istante - A (2)
+    M 68:4 VisualCrossingAdapter._converti - A (1)
 src\domain\acquisizione\weatherapi.py
     C 15:0 WeatherApiAdapter - A (4)
     M 55:4 WeatherApiAdapter._converti - A (4)
@@ -228,21 +230,61 @@ src\gestione\migrations\0003_parametri_analisi.py
     C 13:0 Migration - A (1)
 src\gestione\migrations\0004_apikeyclient.py
     C 6:0 Migration - A (1)
+src\infrastruttura\admin.py
+    C 11:0 LocalitaMonitorataAdmin - A (1)
+    C 19:0 PrevisioneStoricaAdmin - A (1)
+    C 44:0 OsservazioneStoricaAdmin - A (1)
 src\infrastruttura\apps.py
     C 4:0 InfrastrutturaConfig - A (1)
 src\infrastruttura\cache.py
     C 6:0 CacheDjango - A (2)
     M 9:4 CacheDjango.leggi - A (1)
     M 12:4 CacheDjango.scrivi - A (1)
+src\infrastruttura\models.py
+    C 7:0 LocalitaMonitorata - A (2)
+    M 45:4 LocalitaMonitorata.__str__ - A (2)
+    C 50:0 PrevisioneStorica - A (2)
+    C 89:0 OsservazioneStorica - A (2)
+    M 30:4 LocalitaMonitorata.save - A (1)
+    M 36:4 LocalitaMonitorata.a_dominio - A (1)
+    M 82:4 PrevisioneStorica.__str__ - A (1)
+    M 114:4 OsservazioneStorica.__str__ - A (1)
+src\infrastruttura\persistenza.py
+    C 33:0 PersistenzaDjango - A (4)
+    M 45:4 PersistenzaDjango.salva_previsioni - A (4)
+    M 73:4 PersistenzaDjango.salva_osservazioni - A (4)
+    C 12:0 IPersistenza - A (2)
+    M 36:4 PersistenzaDjango.localita_attive - A (2)
+    M 16:4 IPersistenza.localita_attive - A (1)
+    M 20:4 IPersistenza.salva_previsioni - A (1)
+    M 29:4 IPersistenza.salva_osservazioni - A (1)
+    M 39:4 PersistenzaDjango._trova_localita - A (1)
 src\infrastruttura\migrations\0001_tabella_cache.py
     F 5:0 crea_tabella_cache - A (1)
     C 10:0 Migration - A (1)
+src\infrastruttura\migrations\0002_initial.py
+    C 8:0 Migration - A (1)
 src\storico\apps.py
     C 4:0 StoricoConfig - A (1)
+src\storico\servizio.py
+    C 32:0 ServizioRaccoltaStorico - A (4)
+    M 47:4 ServizioRaccoltaStorico.esegui - A (4)
+    M 81:4 ServizioRaccoltaStorico._salva_previsioni - A (4)
+    M 60:4 ServizioRaccoltaStorico._adattatori_attivi - A (3)
+    F 26:0 ora_slot_utc - A (2)
+    F 114:0 _scarica_dati_fonte - A (2)
+    M 35:4 ServizioRaccoltaStorico.__init__ - A (2)
+    M 67:4 ServizioRaccoltaStorico._raccogli_fonte - A (2)
+    M 106:4 ServizioRaccoltaStorico._salva_osservazioni - A (2)
+    C 16:0 RiepilogoRaccolta - A (1)
+src\storico\management\commands\raccogli_storico.py
+    C 8:0 Command - A (3)
+    M 11:4 Command.handle - A (2)
 src\weather_aggregator\composizione.py
-    F 30:0 _costruisci_adattatori - A (1)
-    F 63:0 costruisci_servizio_ricerca - A (1)
-    F 74:0 costruisci_servizio - A (1)
+    F 32:0 _costruisci_adattatori - A (1)
+    F 65:0 costruisci_servizio_ricerca - A (1)
+    F 76:0 costruisci_servizio - A (1)
+    F 92:0 costruisci_servizio_raccolta - A (1)
 src\web\apps.py
     C 4:0 WebConfig - A (1)
 src\web\attuali.py
@@ -258,5 +300,5 @@ src\web\views.py
     F 34:0 _risposta_ricerca - A (3)
     C 55:0 ParametriNonValidi - A (1)
 
-219 blocks (classes, functions, methods) analyzed.
-Average complexity: A (2.470319634703196)
+255 blocks (classes, functions, methods) analyzed.
+Average complexity: A (2.407843137254902)

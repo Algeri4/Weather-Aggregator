@@ -136,50 +136,50 @@ class ParametriAnalisi(models.Model):
         return "Parametri del motore di analisi"
 
     
-    def genera_chiave_api() -> tuple[str, str, str]:
+def genera_chiave_api() -> tuple[str, str, str]:
     """Genera (chiave_in_chiaro, prefisso, hash_sha256)."""
     chiave = f"wa_{secrets.token_urlsafe(32)}"
     return chiave, chiave[:11], calcola_hash_chiave(chiave)
 
 
-    def calcola_hash_chiave(chiave: str) -> str:
-        return hashlib.sha256(chiave.encode("utf-8")).hexdigest()
+def calcola_hash_chiave(chiave: str) -> str:
+    return hashlib.sha256(chiave.encode("utf-8")).hexdigest()
 
 
-    class ApiKeyClient(models.Model):
-        """API key per applicazioni client esterne (R-09, NF-02)."""
+class ApiKeyClient(models.Model):
+    """API key per applicazioni client esterne (R-09, NF-02)."""
 
-        nome_client = models.CharField(max_length=120, help_text="Nome del servizio o partner esterno.")
-        prefisso = models.CharField(max_length=16, editable=False, db_index=True)
-        chiave_hash = models.CharField(max_length=64, unique=True, editable=False)
-        attiva = models.BooleanField(default=True)
-        scade_il = models.DateTimeField(null=True, blank=True)
-        revocata_il = models.DateTimeField(null=True, blank=True)
-        ultimo_utilizzo_il = models.DateTimeField(null=True, blank=True)
-        creata_il = models.DateTimeField(auto_now_add=True)
+    nome_client = models.CharField(max_length=120, help_text="Nome del servizio o partner esterno.")
+    prefisso = models.CharField(max_length=16, editable=False, db_index=True)
+    chiave_hash = models.CharField(max_length=64, unique=True, editable=False)
+    attiva = models.BooleanField(default=True)
+    scade_il = models.DateTimeField(null=True, blank=True)
+    revocata_il = models.DateTimeField(null=True, blank=True)
+    ultimo_utilizzo_il = models.DateTimeField(null=True, blank=True)
+    creata_il = models.DateTimeField(auto_now_add=True)
 
-        class Meta:
-            verbose_name = "API key client"
-            verbose_name_plural = "API key client"
-            ordering = ["-creata_il"]
+    class Meta:
+        verbose_name = "API key client"
+        verbose_name_plural = "API key client"
+        ordering = ["-creata_il"]
 
-        def __str__(self) -> str:
-            return f"{self.nome_client} ({self.prefisso}...)"
+    def __str__(self) -> str:
+        return f"{self.nome_client} ({self.prefisso}...)"
 
-        def e_scaduta(self) -> bool:
-            return self.scade_il is not None and timezone.now() >= self.scade_il
+    def e_scaduta(self) -> bool:
+        return self.scade_il is not None and timezone.now() >= self.scade_il
 
-        def revoca(self) -> None:
-            self.attiva = False
-            self.revocata_il = timezone.now()
-            self.save(update_fields=["attiva", "revocata_il"])
+    def revoca(self) -> None:
+        self.attiva = False
+        self.revocata_il = timezone.now()
+        self.save(update_fields=["attiva", "revocata_il"])
 
-        def ruota(self) -> str:
-            """Rigenera la chiave, invalida la vecchia e restituisce la nuova in chiaro."""
-            chiave, prefisso, chiave_hash = genera_chiave_api()
-            self.prefisso = prefisso
-            self.chiave_hash = chiave_hash
-            self.attiva = True
-            self.revocata_il = None
-            self.save(update_fields=["prefisso", "chiave_hash", "attiva", "revocata_il"])
-            return chiave
+    def ruota(self) -> str:
+        """Rigenera la chiave, invalida la vecchia e restituisce la nuova in chiaro."""
+        chiave, prefisso, chiave_hash = genera_chiave_api()
+        self.prefisso = prefisso
+        self.chiave_hash = chiave_hash
+        self.attiva = True
+        self.revocata_il = None
+        self.save(update_fields=["prefisso", "chiave_hash", "attiva", "revocata_il"])
+        return chiave

@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from infrastruttura.models import (
     LocalitaMonitorata,
+    MetricaAffidabilita,
     OsservazioneStorica,
     PrevisioneStorica,
 )
@@ -61,3 +62,27 @@ class OsservazioneStoricaAdmin(admin.ModelAdmin):
         "valore",
         "aggiornata_il",
     )
+
+
+@admin.register(MetricaAffidabilita)
+class MetricaAffidabilitaAdmin(admin.ModelAdmin):
+    """Sola lettura: i valori sono calcolati dal comando aggiorna_affidabilita (R-11)."""
+
+    list_display = (
+        "localita",
+        "variabile",
+        "fonte",
+        "campioni",
+        "mae",
+        "rmse",
+        "peso",
+        "aggiornata_il",
+    )
+    list_filter = ("variabile", "fonte", "localita")
+    search_fields = ("localita__nome", "fonte")
+
+    def has_add_permission(self, request) -> bool:
+        return False
+
+    def has_change_permission(self, request, obj=None) -> bool:
+        return False

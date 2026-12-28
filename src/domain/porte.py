@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from domain.modello import MetodoAggregazione, Variabile
+from domain.modello import Localita, MetodoAggregazione, Variabile
 
 
 class ICache(ABC):
@@ -48,6 +48,13 @@ class IConfigurazione(ABC):
     @abstractmethod
     def timeout_fonte_secondi(self) -> float:
         """Tempo massimo di attesa della risposta di una fonte (NF-01)."""
+
+    def pesi_storici(self, localita: Localita, variabile: Variabile) -> dict[str, float]:
+        """Pesi di affidabilità ricavati dallo storico per la località (R-11).
+
+        Dizionario vuoto se non sono disponibili: si usano allora i pesi di `peso()`.
+        """
+        return {}
 
     def passo_griglia_ore(self) -> int:
         """Passo della griglia temporale comune, in ore (R-07)."""

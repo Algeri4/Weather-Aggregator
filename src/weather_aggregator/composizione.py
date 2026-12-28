@@ -20,7 +20,9 @@ from domain.normalizzazione import Normalizzatore
 from domain.servizio_previsioni import ServizioPrevisioni
 from gestione.configurazione import ConfigurazioneDjango
 from infrastruttura.cache import CacheDjango
+from infrastruttura.localita import RicercaConLocalitaMonitorate
 from infrastruttura.persistenza import PersistenzaDjango
+from storico.affidabilita import ServizioAffidabilita
 from storico.servizio import ServizioRaccoltaStorico
 
 # Chiavi API delle fonti dal file .env nella root del repository (NF-02: mai versionato).
@@ -62,15 +64,20 @@ def _costruisci_adattatori(configurazione: ConfigurazioneDjango) -> list[Adattat
     ]
 
 
+def _localizzazione(
+    cache: CacheDjango, configurazione: ConfigurazioneDjango
+) -> RicercaConLocalitaMonitorate:
+    """Geocoding Open-Meteo preceduto dalle località monitorate (R-11)."""
+    return RicercaConLocalitaMonitorate(
+        GeocoderOpenMeteo(cache=cache, ttl_secondi=configurazione.ttl_geocoding_secondi())
+    )
+
+
 def costruisci_servizio_ricerca() -> ServizioPrevisioni:
-    """Istanzia solo la localizzazione; legge dal DB solo il TTL del geocoding (R-07)."""
+    """Istanzia solo la localizzazione: TTL del geocoding (R-07) e località monitorate (R-11)."""
     cache = CacheDjango()
     configurazione = ConfigurazioneDjango()
-    return ServizioPrevisioni(
-        localizzazione=GeocoderOpenMeteo(
-            cache=cache, ttl_secondi=configurazione.ttl_geocoding_secondi()
-        )
-    )
+    return ServizioPrevisioni(localizzazione=_localizzazione(cache, configurazione))
 
 
 def costruisci_servizio() -> ServizioPrevisioni:
@@ -80,9 +87,7 @@ def costruisci_servizio() -> ServizioPrevisioni:
     adattatori = _costruisci_adattatori(configurazione)
     acquisizione = GestoreAcquisizione(adattatori, Normalizzatore(), cache, configurazione)
     return ServizioPrevisioni(
-        localizzazione=GeocoderOpenMeteo(
-            cache=cache, ttl_secondi=configurazione.ttl_geocoding_secondi()
-        ),
+        localizzazione=_localizzazione(cache, configurazione),
         acquisizione=acquisizione,
         analisi=MotoreAnalisi(configurazione),
         configurazione=configurazione,
@@ -98,3 +103,8 @@ def costruisci_servizio_raccolta() -> ServizioRaccoltaStorico:
         configurazione=configurazione,
         persistenza=PersistenzaDjango(),
     )
+
+
+def costruisci_servizio_affidabilita() -> ServizioAffidabilita:
+    """Costruisce il servizio di ricalcolo delle metriche e dei pesi storici (R-11)."""
+    return ServizioAffidabilita(persistenza=PersistenzaDjango())

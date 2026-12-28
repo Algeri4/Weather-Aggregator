@@ -59,6 +59,7 @@ scheduler:
       sh -c "sleep 10 &&
              while true; do
                python src/manage.py raccogli_storico || echo 'Raccolta fallita, riprovo al prossimo ciclo';
+               python src/manage.py aggiorna_affidabilita || echo 'Ricalcolo dei pesi fallito, riprovo al prossimo ciclo';
                sleep ${SCHEDULER_INTERVALLO_SECONDI:-21600};
              done"
 volumes:

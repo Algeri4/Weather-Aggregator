@@ -13,16 +13,22 @@ from api.serializzazione import (
 from domain.localizzazione import ErroreGeocoding
 from domain.modello import Localita
 from domain.servizio_previsioni import ErroreFontiInsufficienti
+from gestione.autenticazione import AutenticazioneApiKeyDjango
 from weather_aggregator.composizione import costruisci_servizio, costruisci_servizio_ricerca
 
 
 def previsione(request: HttpRequest) -> JsonResponse:
     """`GET /api/v1/forecast/`: previsione aggregata, concordanza e anomalie."""
-    # TODO (R-09): verificare la API key tramite IAutenticazione prima di elaborare la richiesta.
     if request.method != "GET":
         risposta = _errore(405, "metodo_non_consentito", "È ammesso solo il metodo GET.")
         risposta["Allow"] = "GET"
         return risposta
+        
+    esito = AutenticazioneApiKeyDjango().valida_chiave(request.headers.get("X-API-Key"))
+    if not esito.autorizzato:
+        return _errore(esito.codice_http, esito.codice_errore, esito.motivo)
+        
+        
     try:
         richiesta = leggi_richiesta(request.GET, timezone.now())
     except ParametriNonValidi as err:

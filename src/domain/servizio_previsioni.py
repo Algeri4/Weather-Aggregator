@@ -74,7 +74,7 @@ class ServizioPrevisioni(IPrevisioni):
             variabile=variabile,
             intervallo=intervallo,
             serie=serie_utili,
-            risultati=self.analisi.analizza(serie_utili, variabile),
+            risultati=self.analisi.analizza(serie_utili, variabile, localita),
             fonti_non_disponibili=non_disponibili,
             attribuzioni=[esito.attribuzioni[s.fonte] for s in serie_utili],
             passo_ore=self._passo_ore(),

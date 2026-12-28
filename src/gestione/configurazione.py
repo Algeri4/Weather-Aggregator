@@ -2,9 +2,10 @@ from functools import cached_property
 
 from django.conf import settings
 
-from domain.modello import MetodoAggregazione, Variabile
+from domain.modello import Localita, MetodoAggregazione, Variabile
 from domain.porte import IConfigurazione
 from gestione.models import FonteMeteo, ParametriAnalisi
+from infrastruttura.models import MetricaAffidabilita
 
 VALORI_PREDEFINITI = {
     "FONTI_ATTIVE": [
@@ -65,6 +66,16 @@ class ConfigurazioneDjango(IConfigurazione):
             return float(record.peso_iniziale)
         pesi = self._parametro("PESI")
         return float(pesi.get(fonte, 1.0))  # type: ignore[attr-defined]
+
+    def pesi_storici(self, localita: Localita, variabile: Variabile) -> dict[str, float]:
+        """Pesi calcolati da `aggiorna_affidabilita` per una località monitorata (R-11)."""
+        metriche = MetricaAffidabilita.objects.filter(
+            localita__latitudine=round(localita.latitudine, 4),
+            localita__longitudine=round(localita.longitudine, 4),
+            variabile=variabile.value,
+            peso__isnull=False,
+        ).values_list("fonte", "peso")
+        return dict(metriche)
 
     def endpoint_fonte(self, fonte: str) -> str | None:
         record = self._fonte_db(fonte)

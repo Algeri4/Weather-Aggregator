@@ -116,3 +116,41 @@ class OsservazioneStorica(models.Model):
             f"{self.localita.nome} | {self.fonte} | {self.variabile} | "
             f"{self.timestamp_validita.isoformat()}"
         )
+
+
+class MetricaAffidabilita(models.Model):
+    """Errore storico e peso di affidabilità di una fonte per località e variabile (R-11)."""
+
+    localita = models.ForeignKey(
+        LocalitaMonitorata,
+        on_delete=models.CASCADE,
+        related_name="metriche",
+    )
+    fonte = models.CharField(max_length=50)
+    variabile = models.CharField(max_length=30)
+    campioni = models.PositiveIntegerField(help_text="Coppie (previsto, osservato) valutate.")
+    mae = models.FloatField(help_text="Errore assoluto medio, nell'unità della variabile.")
+    rmse = models.FloatField(help_text="Radice dell'errore quadratico medio.")
+    peso = models.FloatField(
+        null=True,
+        blank=True,
+        help_text="Peso normalizzato (somma 1 per località e variabile); vuoto se i campioni "
+        "non bastano.",
+    )
+    finestra_da = models.DateTimeField(help_text="Inizio del periodo valutato (UTC).")
+    finestra_a = models.DateTimeField(help_text="Fine del periodo valutato (UTC).")
+    aggiornata_il = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Metrica di affidabilità"
+        verbose_name_plural = "Metriche di affidabilità"
+        ordering = ["localita", "variabile", "rmse"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["localita", "fonte", "variabile"],
+                name="uniq_metrica_affidabilita",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.localita.nome} | {self.fonte} | {self.variabile} | RMSE {self.rmse:.2f}"

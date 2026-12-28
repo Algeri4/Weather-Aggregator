@@ -21,6 +21,7 @@ from domain.servizio_previsioni import ServizioPrevisioni
 from gestione.configurazione import ConfigurazioneDjango
 from infrastruttura.cache import CacheDjango
 from infrastruttura.persistenza import PersistenzaDjango
+from storico.affidabilita import ServizioAffidabilita
 from storico.servizio import ServizioRaccoltaStorico
 
 # Chiavi API delle fonti dal file .env nella root del repository (NF-02: mai versionato).
@@ -98,3 +99,8 @@ def costruisci_servizio_raccolta() -> ServizioRaccoltaStorico:
         configurazione=configurazione,
         persistenza=PersistenzaDjango(),
     )
+
+
+def costruisci_servizio_affidabilita() -> ServizioAffidabilita:
+    """Costruisce il servizio di ricalcolo delle metriche e dei pesi storici (R-11)."""
+    return ServizioAffidabilita(persistenza=PersistenzaDjango())

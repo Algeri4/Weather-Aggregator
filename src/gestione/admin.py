@@ -64,8 +64,14 @@ class ParametriAnalisiAdmin(admin.ModelAdmin):
 
 @admin.register(ApiKeyClient)
 class ApiKeyClientAdmin(admin.ModelAdmin):
-    list_display = ("nome_client", "prefisso", "attiva",
-    "scade_il", "ultimo_utilizzo_il", "creata_il")
+    list_display = (
+        "nome_client",
+        "prefisso",
+        "attiva",
+        "scade_il",
+        "ultimo_utilizzo_il",
+        "creata_il",
+    )
     list_filter = ("attiva",)
     search_fields = ("nome_client", "prefisso")
     readonly_fields = ("prefisso", "chiave_hash", "revocata_il", "ultimo_utilizzo_il", "creata_il")

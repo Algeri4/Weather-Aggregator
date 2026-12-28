@@ -134,7 +134,7 @@ class ParametriAnalisi(models.Model):
     def __str__(self) -> str:
         return "Parametri del motore di analisi"
 
-    
+
 def genera_chiave_api() -> tuple[str, str, str]:
     """Genera (chiave_in_chiaro, prefisso, hash_sha256)."""
     chiave = f"wa_{secrets.token_urlsafe(32)}"

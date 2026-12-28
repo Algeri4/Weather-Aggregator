@@ -14,11 +14,13 @@ class EsitoAutenticazione:
     codice_errore: str = ""
     motivo: str = ""
     client_nome: str | None = None
-    
+
+
 class IAutenticazione(ABC):
     @abstractmethod
     def valida_chiave(self, chiave: str | None) -> EsitoAutenticazione:
         """Valida l'API key passata nell'header HTTP X-API-Key."""
+
 
 class AutenticazioneApiKeyDjango(IAutenticazione):
     def valida_chiave(self, chiave: str | None) -> EsitoAutenticazione:
@@ -60,5 +62,3 @@ class AutenticazioneApiKeyDjango(IAutenticazione):
         record.ultimo_utilizzo_il = timezone.now()
         record.save(update_fields=["ultimo_utilizzo_il"])
         return EsitoAutenticazione(autorizzato=True, client_nome=record.nome_client)
-
-

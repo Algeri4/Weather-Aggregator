@@ -27,6 +27,9 @@ from domain.normalizzazione import Normalizzatore
 from gestione.configurazione import ConfigurazioneDjango
 from gestione.models import FonteMeteo, ParametriAnalisi
 
+from gestione.models import ApiKeyClient, FonteMeteo, ParametriAnalisi, genera_chiave_api
+
+
 T0 = datetime(2026, 12, 27, 0, tzinfo=UTC)
 ORA = timedelta(hours=1)
 
@@ -43,6 +46,18 @@ def ambiente(settings, db):
     FonteMeteo.objects.all().delete()
     cache.clear()
 
+
+@pytest.fixture
+def api_client(ambiente) -> Client:
+    ApiKeyClient.objects.all().delete()
+    chiave, prefisso, chiave_hash = genera_chiave_api()
+    ApiKeyClient.objects.create(
+        nome_client="client-test-r07",
+        prefisso=prefisso,
+        chiave_hash=chiave_hash,
+    )
+    return Client(headers={"X-API-Key": chiave})
+    
 
 # --- Modello e configurazione -----------------------------------------------------------
 
@@ -187,12 +202,12 @@ def test_passo_non_valido():
 
 
 @responses.activate
-def test_api_usa_passo_e_metodo_configurati(ambiente):
+def test_api_usa_passo_e_metodo_configurati(api_client):
     ParametriAnalisi(passo_griglia_ore=3, metodo_aggregazione="mediana").save()
     simula_fonti()
     inizio = ora() + timedelta(hours=1)
 
-    risposta = Client().get(
+    risposta = api_client().get(
         URL,
         parametri(
             lat=45.696, lon=9.6672, inizio=iso(inizio), fine=iso(inizio + timedelta(hours=6))
@@ -208,15 +223,15 @@ def test_api_usa_passo_e_metodo_configurati(ambiente):
 
 
 @responses.activate
-def test_soglia_configurata_cambia_le_anomalie(ambiente):
+def test_soglia_configurata_cambia_le_anomalie(api_client):
     # Open-Meteo 4 °C e MET Norway 10 °C: scarto dalla media 3 °C per entrambe.
     simula_fonti()
 
     ParametriAnalisi(soglia_anomalia_temperatura=5.0).save()
-    con_soglia_alta = Client().get(URL, parametri(lat=45.696, lon=9.6672)).json()
+    con_soglia_alta = api_client().get(URL, parametri(lat=45.696, lon=9.6672)).json()
     cache.clear()
     ParametriAnalisi(soglia_anomalia_temperatura=2.0).save()
-    con_soglia_bassa = Client().get(URL, parametri(lat=45.696, lon=9.6672)).json()
+    con_soglia_bassa = api_client().get(URL, parametri(lat=45.696, lon=9.6672)).json()
 
     primo = lambda corpo: corpo["risultati"][0]["previsione"]["istanti"][0]  # noqa: E731
     assert primo(con_soglia_alta)["anomalie"] == []

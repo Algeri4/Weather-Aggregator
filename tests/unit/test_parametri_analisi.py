@@ -25,7 +25,6 @@ from domain.modello import (
 )
 from domain.normalizzazione import Normalizzatore
 from gestione.configurazione import ConfigurazioneDjango
-from gestione.models import FonteMeteo, ParametriAnalisi
 
 from gestione.models import ApiKeyClient, FonteMeteo, ParametriAnalisi, genera_chiave_api
 

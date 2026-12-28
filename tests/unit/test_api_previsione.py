@@ -29,7 +29,7 @@ def _ambiente_isolato(settings, db):
     cache.clear()
 
 @pytest.fixture
-def api_client -> Client():
+def api_client() -> Client:
     ApiKeyClient.objects.all().delete()
     chiave, prefisso, chiave_hash = genera_chiave_api()
     ApiKeyClient.objects.create(

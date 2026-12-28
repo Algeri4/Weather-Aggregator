@@ -29,7 +29,7 @@ def _ambiente_isolato(settings, db):
     cache.clear()
 
 @pytest.fixture
-def api_client() -> Client:
+def api_client -> Client:
     ApiKeyClient.objects.all().delete()
     chiave, prefisso, chiave_hash = genera_chiave_api()
     ApiKeyClient.objects.create(
@@ -101,7 +101,7 @@ def simula_geocoding(quanti: int) -> None:
 def test_richiesta_con_coordinate_restituisce_un_risultato(api_client):
     simula_fonti()
 
-    risposta = api_client().get(URL, parametri(lat=LAT, lon=LON))
+    risposta = api_client.get(URL, parametri(lat=LAT, lon=LON))
     corpo = json.loads(risposta.content)
 
     assert risposta.status_code == 200
@@ -124,7 +124,7 @@ def test_nome_restituisce_i_candidati_entro_il_limite(limite, attesi, api_client
     simula_fonti()
     extra = {} if limite is None else {"limite": limite}
 
-    risposta = api_client().get(URL, parametri(nome="Luogo", **extra))
+    risposta = api_client.get(URL, parametri(nome="Luogo", **extra))
 
     assert risposta.status_code == 200
     assert len(risposta.json()["risultati"]) == attesi
@@ -134,7 +134,7 @@ def test_nome_restituisce_i_candidati_entro_il_limite(limite, attesi, api_client
 def test_localita_non_trovata_restituisce_404(api_client):
     simula_geocoding(0)
 
-    risposta = api_client().get(URL, parametri(nome="Inesistente"))
+    risposta = api_client.get(URL, parametri(nome="Inesistente"))
 
     assert risposta.status_code == 404
     assert risposta.json()["errore"]["codice"] == "localita_non_trovata"
@@ -144,14 +144,14 @@ def test_localita_non_trovata_restituisce_404(api_client):
 def test_errore_del_geocoding_restituisce_503(api_client):
     responses.add(responses.GET, GeocoderOpenMeteo.BASE_URL, status=500)
 
-    assert api_client().get(URL, parametri(nome="Bergamo")).status_code == 503
+    assert api_client.get(URL, parametri(nome="Bergamo")).status_code == 503
 
 
 @responses.activate
 def test_fonti_insufficienti_per_tutti_restituisce_503(api_client):
     simula_fonti(stato_met_norway=503)
 
-    risposta = api_client().get(URL, parametri(lat=LAT, lon=LON))
+    risposta = api_client.get(URL, parametri(lat=LAT, lon=LON))
 
     assert risposta.status_code == 503
     dettaglio = risposta.json()["errore"]["dettagli"][0]
@@ -165,7 +165,7 @@ def test_fallimento_parziale_resta_200(api_client):
     simula_fonti()
     responses.add(responses.GET, MetNorwayAdapter.BASE_URL, status=503)
 
-    risposta = api_client().get(URL, parametri(nome="Luogo"))
+    risposta = api_client.get(URL, parametri(nome="Luogo"))
     primo, secondo = risposta.json()["risultati"]
 
     assert risposta.status_code == 200
@@ -194,7 +194,7 @@ def test_fallimento_parziale_resta_200(api_client):
 def test_parametri_non_validi_restituiscono_400(modifiche, parametro, api_client):
     query = {**parametri(lat=LAT, lon=LON), **modifiche}
 
-    risposta = api_client().get(URL, {k: v for k, v in query.items() if v is not None})
+    risposta = api_client.get(URL, {k: v for k, v in query.items() if v is not None})
 
     assert risposta.status_code == 400
     assert parametro in [d["parametro"] for d in risposta.json()["errore"]["dettagli"]]

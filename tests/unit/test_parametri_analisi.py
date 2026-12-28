@@ -204,7 +204,7 @@ def test_api_usa_passo_e_metodo_configurati(api_client):
     simula_fonti()
     inizio = ora() + timedelta(hours=1)
 
-    risposta = api_client().get(
+    risposta = api_client.get(
         URL,
         parametri(
             lat=45.696, lon=9.6672, inizio=iso(inizio), fine=iso(inizio + timedelta(hours=6))
@@ -225,10 +225,10 @@ def test_soglia_configurata_cambia_le_anomalie(api_client):
     simula_fonti()
 
     ParametriAnalisi(soglia_anomalia_temperatura=5.0).save()
-    con_soglia_alta = api_client().get(URL, parametri(lat=45.696, lon=9.6672)).json()
+    con_soglia_alta = api_client.get(URL, parametri(lat=45.696, lon=9.6672)).json()
     cache.clear()
     ParametriAnalisi(soglia_anomalia_temperatura=2.0).save()
-    con_soglia_bassa = api_client().get(URL, parametri(lat=45.696, lon=9.6672)).json()
+    con_soglia_bassa = api_client.get(URL, parametri(lat=45.696, lon=9.6672)).json()
 
     primo = lambda corpo: corpo["risultati"][0]["previsione"]["istanti"][0]  # noqa: E731
     assert primo(con_soglia_alta)["anomalie"] == []

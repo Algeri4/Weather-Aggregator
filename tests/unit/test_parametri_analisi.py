@@ -25,9 +25,7 @@ from domain.modello import (
 )
 from domain.normalizzazione import Normalizzatore
 from gestione.configurazione import ConfigurazioneDjango
-
 from gestione.models import ApiKeyClient, FonteMeteo, ParametriAnalisi, genera_chiave_api
-
 
 T0 = datetime(2026, 12, 27, 0, tzinfo=UTC)
 ORA = timedelta(hours=1)

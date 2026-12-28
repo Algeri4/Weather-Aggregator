@@ -10,10 +10,7 @@ from django.test import Client
 
 from domain.acquisizione import MetNorwayAdapter, OpenMeteoAdapter
 from domain.localizzazione import GeocoderOpenMeteo
-from gestione.models import FonteMeteo
-
 from gestione.models import ApiKeyClient, FonteMeteo, genera_chiave_api
-
 
 URL = "/api/v1/forecast/"
 LAT, LON = 45.6960, 9.6672

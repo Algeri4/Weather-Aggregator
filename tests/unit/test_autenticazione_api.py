@@ -1,4 +1,7 @@
-"""Test di R-09: test di sicurezza (401 chiave mancante, 401 chiave non valida, 403 chiave revocata, 403 chiave scaduta, e volendo i test unitari di ruota() / revoca())"""
+"""Test autenticazione API key (R-09, NF-02):
+401 chiave mancante o non valida, 403 chiave revocata o scaduta,
+e test unitari di ruota() / revoca().
+"""
 
 from datetime import UTC, datetime, timedelta
 
@@ -6,7 +9,6 @@ import pytest
 from django.test import Client
 
 from gestione.models import ApiKeyClient, genera_chiave_api
-
 
 pytestmark = pytest.mark.django_db
 

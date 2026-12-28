@@ -1,10 +1,7 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.core.cache import cache
 from django.db import models
 
-from gestione.models import FonteMeteo, ParametriAnalisi
-
-from django.contrib import admin, messages
 from gestione.models import ApiKeyClient, FonteMeteo, ParametriAnalisi, genera_chiave_api
 
 
@@ -67,7 +64,8 @@ class ParametriAnalisiAdmin(admin.ModelAdmin):
 
 @admin.register(ApiKeyClient)
 class ApiKeyClientAdmin(admin.ModelAdmin):
-    list_display = ("nome_client", "prefisso", "attiva", "scade_il", "ultimo_utilizzo_il", "creata_il")
+    list_display = ("nome_client", "prefisso", "attiva",
+    "scade_il", "ultimo_utilizzo_il", "creata_il")
     list_filter = ("attiva",)
     search_fields = ("nome_client", "prefisso")
     readonly_fields = ("prefisso", "chiave_hash", "revocata_il", "ultimo_utilizzo_il", "creata_il")
@@ -81,7 +79,10 @@ class ApiKeyClientAdmin(admin.ModelAdmin):
             super().save_model(request, obj, form, change)
             messages.warning(
                 request,
-                f"Nuova API key generata per '{obj.nome_client}' (salvala ora, non sarà più visibile): {chiave}",
+                (
+                    f"Nuova API key generata per '{obj.nome_client}' "
+                    f"(salvala ora, non sarà più visibile): {chiave}"
+                ),
             )
         else:
             super().save_model(request, obj, form, change)

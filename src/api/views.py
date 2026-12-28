@@ -13,9 +13,8 @@ from api.serializzazione import (
 from domain.localizzazione import ErroreGeocoding
 from domain.modello import Localita
 from domain.servizio_previsioni import ErroreFontiInsufficienti
-from weather_aggregator.composizione import costruisci_servizio, costruisci_servizio_ricerca
-
 from gestione.autenticazione import AutenticazioneApiKeyDjango
+from weather_aggregator.composizione import costruisci_servizio, costruisci_servizio_ricerca
 
 
 def previsione(request: HttpRequest) -> JsonResponse:

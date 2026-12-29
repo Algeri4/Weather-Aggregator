@@ -1,0 +1,102 @@
+{% extends "web/base.html" %}
+{% load l10n %}
+
+{% block titolo %}Weather Aggregator — Affidabilità storica{% endblock %}
+
+{% block contenuto %}
+  {% if localita %}
+    <a class="indietro" href="/previsione?lat={{ localita.latitudine|unlocalize }}&amp;lon={{ localita.longitudine|unlocalize }}&amp;nome={{ localita.nome|urlencode }}&amp;variabile={{ variabile.value }}">&larr; Torna alla previsione</a>
+    <h1>Affidabilità storica a {{ localita.nome }}</h1>
+
+    <section class="scheda" aria-label="Scelta della variabile">
+      <form class="filtri" action="/affidabilita" method="get">
+        <input type="hidden" name="lat" value="{{ localita.latitudine|unlocalize }}">
+        <input type="hidden" name="lon" value="{{ localita.longitudine|unlocalize }}">
+        <input type="hidden" name="nome" value="{{ localita.nome }}">
+        <label>
+          Variabile
+          <select name="variabile">
+            {% for v in variabili %}
+              <option value="{{ v.value }}" {% if v == variabile %}selected{% endif %}>{{ v.etichetta }} [{{ v.unita }}]</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="pulsante" type="submit">Mostra classifica</button>
+      </form>
+    </section>
+  {% else %}
+    <a class="indietro" href="/">&larr; Nuova ricerca</a>
+    <h1>Affidabilità storica delle fonti</h1>
+  {% endif %}
+
+  {% if messaggio %}
+    <p class="avviso" role="alert">{{ messaggio }}</p>
+  {% endif %}
+
+  {% if report %}
+    {% if report.fonti %}
+      <section class="scheda" aria-label="Classifica delle fonti">
+        <h2>
+          {% include "web/_icona.html" with nome=variabile.value %}
+          {{ variabile.etichetta }} [{{ variabile.unita }}]
+        </h2>
+        <p>
+          Metriche calcolate sui dati dal
+          <strong>{{ report.finestra_da|date:"d/m/Y H:i" }}</strong> al
+          <strong>{{ report.finestra_a|date:"d/m/Y H:i" }}</strong> (UTC).
+        </p>
+        <p class="nota">Ultimo aggiornamento: {{ report.aggiornata_il|date:"d/m/Y H:i" }} UTC.</p>
+        <div class="scorrevole">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Posizione e fonte</th>
+                <th scope="col">MAE [{{ variabile.unita }}]</th>
+                <th scope="col">RMSE [{{ variabile.unita }}]</th>
+                <th scope="col">Campioni</th>
+                <th scope="col">Peso storico</th>
+                <th scope="col">Peso configurato</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for f in report.fonti %}
+                <tr>
+                  <td>{{ forloop.counter }}. {{ f.fonte }}</td>
+                  <td>{{ f.mae|floatformat:decimali }}</td>
+                  <td>{{ f.rmse|floatformat:decimali }}</td>
+                  <td>{{ f.campioni }}</td>
+                  {% if f.peso_storico is None %}
+                    <td class="mancante">campioni insufficienti</td>
+                  {% else %}
+                    <td>{% widthratio f.peso_storico 1 100 %}%</td>
+                  {% endif %}
+                  <td>{{ f.peso_configurato|floatformat:2 }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="nota">
+          La classifica è ordinata per RMSE crescente: un errore minore indica una fonte più precisa.
+          MAE è l'errore medio in valore assoluto; RMSE dà più importanza agli errori grandi.
+        </p>
+        <p class="nota">
+          Il peso storico è la quota di ciascuna fonte, calcolata solo con almeno
+          {{ campioni_minimi }} campioni. La media pesata lo usa se tutte le fonti disponibili in
+          quel momento ne hanno uno; altrimenti usa i pesi configurati, che sono valori relativi
+          e non percentuali.
+        </p>
+      </section>
+    {% elif report.monitorata %}
+      <p class="avviso" role="status">
+        Non c'è ancora uno storico per questa località e variabile. La classifica compare dopo
+        la raccolta di previsioni e osservazioni e il successivo ricalcolo delle metriche.
+      </p>
+    {% else %}
+      <p class="avviso" role="status">
+        Questa località non è monitorata, quindi non ha uno storico. L'amministratore può
+        aggiungerla alle località monitorate.
+      </p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

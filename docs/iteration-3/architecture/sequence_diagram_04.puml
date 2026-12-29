@@ -1,0 +1,37 @@
+@startuml sequence_diagram_04
+skinparam defaultFontName Arial
+skinparam ArrowColor #A80036
+skinparam sequence {
+  ParticipantBackgroundColor #FEFECE
+  ParticipantBorderColor #A80036
+  LifeLineBorderColor #A80036
+}
+autonumber
+title Weather-Aggregator — Diagramma di sequenza S-04\nConsultazione dell'affidabilità storica (R-12)
+
+actor Utente as U
+participant "web\n(vista Django)" as WEB
+participant ":ConsultazioneAffidabilita" as CA
+participant ":PersistenzaDjango\n(IPersistenza)" as P
+participant ":ConfigurazioneDjango\n(IConfigurazione)" as C
+database "Database" as DB
+
+U -> WEB : GET /affidabilita?lat, lon, nome, variabile
+alt parametri non validi
+  WEB --> U : 400 con messaggio
+else parametri validi
+  WEB -> CA : consulta(localita, variabile)
+  CA -> P : metriche_affidabilita(localita, variabile)
+  P -> DB : località monitorata e metriche
+  DB --> P : righe
+  P --> CA : list[RecordAffidabilita] oppure None
+  opt almeno un record
+    loop per ogni fonte, in ordine di errore
+      CA -> C : peso(fonte, variabile)
+      C --> CA : peso configurato
+    end
+  end
+  CA --> WEB : ReportAffidabilita
+  WEB --> U : classifica oppure avviso
+end
+@enduml

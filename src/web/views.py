@@ -2,10 +2,15 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
+from domain.analisi import CAMPIONI_MINIMI
 from domain.localizzazione import ErroreGeocoding, GeocoderOpenMeteo
 from domain.modello import ErroreIntervallo, IntervalloTemporale, Localita, Variabile
 from domain.servizio_previsioni import ErroreFontiInsufficienti
-from weather_aggregator.composizione import costruisci_servizio, costruisci_servizio_ricerca
+from weather_aggregator.composizione import (
+    costruisci_consultazione_affidabilita,
+    costruisci_servizio,
+    costruisci_servizio_ricerca,
+)
 from web.attuali import condizioni_attuali
 from web.concordanza import costruisci_concordanza
 from web.confronto import costruisci_confronto
@@ -101,7 +106,41 @@ def previsione(request: HttpRequest) -> HttpResponse:
     return render(request, "web/previsione.html", contesto)
 
 
+def affidabilita(request: HttpRequest) -> HttpResponse:
+    """Classifica storica delle fonti per località e variabile (R-12, UC5)."""
+    contesto: dict[str, object] = {
+        "variabili": list(Variabile),
+        "campioni_minimi": CAMPIONI_MINIMI,
+        "messaggio": None,
+    }
+    try:
+        localita, variabile = _leggi_localita_e_variabile(request)
+    except ParametriNonValidi as err:
+        contesto["messaggio"] = str(err)
+        return render(request, "web/affidabilita.html", contesto, status=400)
+
+    contesto.update(
+        {
+            "localita": localita,
+            "variabile": variabile,
+            "report": costruisci_consultazione_affidabilita().consulta(localita, variabile),
+            "decimali": 2 if variabile is Variabile.PRECIPITAZIONI else 1,
+        }
+    )
+    return render(request, "web/affidabilita.html", contesto)
+
+
 def _leggi_parametri(request: HttpRequest) -> tuple[Localita, Variabile, int, int]:
+    localita, variabile = _leggi_localita_e_variabile(request)
+    try:
+        inizio_ore = int(request.GET.get("inizio", 0))
+        durata_ore = int(request.GET.get("durata", 24))
+    except ValueError as err:
+        raise ParametriNonValidi("Intervallo temporale non valido.") from err
+    return localita, variabile, inizio_ore, durata_ore
+
+
+def _leggi_localita_e_variabile(request: HttpRequest) -> tuple[Localita, Variabile]:
     try:
         lat = float(request.GET["lat"])
         lon = float(request.GET["lon"])
@@ -113,11 +152,6 @@ def _leggi_parametri(request: HttpRequest) -> tuple[Localita, Variabile, int, in
         variabile = Variabile(request.GET.get("variabile", Variabile.TEMPERATURA.value))
     except ValueError as err:
         raise ParametriNonValidi("Variabile meteorologica non valida.") from err
-    try:
-        inizio_ore = int(request.GET.get("inizio", 0))
-        durata_ore = int(request.GET.get("durata", 24))
-    except ValueError as err:
-        raise ParametriNonValidi("Intervallo temporale non valido.") from err
     nome = request.GET.get("nome", "").strip() or f"{lat:.4f}, {lon:.4f}"
     localita = Localita(nome=nome, regione="", paese="", latitudine=lat, longitudine=lon)
-    return localita, variabile, inizio_ore, durata_ore
+    return localita, variabile

@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from domain.analisi import MetricheErrore
@@ -10,6 +11,17 @@ from infrastruttura.models import (
     OsservazioneStorica,
     PrevisioneStorica,
 )
+
+
+@dataclass(frozen=True)
+class RecordAffidabilita:
+    """Metriche e peso salvati per una fonte, con il periodo valutato (R-12)."""
+
+    errore: MetricheErrore
+    peso: float | None
+    finestra_da: datetime
+    finestra_a: datetime
+    aggiornata_il: datetime
 
 
 class IPersistenza(ABC):
@@ -49,6 +61,15 @@ class IPersistenza(ABC):
         a: datetime,
     ) -> None:
         """Sostituisce metriche e pesi della località e della variabile (R-11)."""
+
+    @abstractmethod
+    def metriche_affidabilita(
+        self, localita: Localita, variabile: Variabile
+    ) -> list[RecordAffidabilita] | None:
+        """Metriche salvate per località e variabile (R-12).
+
+        None se la località non è monitorata; lista vuota se non ci sono ancora metriche.
+        """
 
 
 class PersistenzaDjango(IPersistenza):
@@ -160,3 +181,21 @@ class PersistenzaDjango(IPersistenza):
                     "finestra_a": a,
                 },
             )
+
+    def metriche_affidabilita(
+        self, localita: Localita, variabile: Variabile
+    ) -> list[RecordAffidabilita] | None:
+        try:
+            loc_db = self._trova_localita(localita)
+        except LocalitaMonitorata.DoesNotExist:
+            return None
+        return [
+            RecordAffidabilita(
+                errore=MetricheErrore(m.fonte, m.campioni, m.mae, m.rmse),
+                peso=m.peso,
+                finestra_da=m.finestra_da,
+                finestra_a=m.finestra_a,
+                aggiornata_il=m.aggiornata_il,
+            )
+            for m in MetricaAffidabilita.objects.filter(localita=loc_db, variabile=variabile.value)
+        ]

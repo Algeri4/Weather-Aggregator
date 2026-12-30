@@ -154,7 +154,6 @@ Weather-Aggregator/
 │   ├── fixtures/                       # Risposte JSON di esempio delle fonti, usate dai test
 │   └── unit/                           # Test di dominio, viste, API, Admin, cache e storico
 │                                       #   (HTTP simulato)
-├── StarterKit/                         # Linee guida del corso
 ├── .env.example                        # Variabili d'ambiente richieste, senza valori
 ├── .gitignore
 ├── Dockerfile                          # Immagine Python 3.12 + Django

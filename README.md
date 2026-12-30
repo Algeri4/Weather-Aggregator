@@ -154,19 +154,26 @@ Weather-Aggregator/
 │   ├── fixtures/                       # Risposte JSON di esempio delle fonti, usate dai test
 │   └── unit/                           # Test di dominio, viste, API, Admin, cache e storico
 │                                       #   (HTTP simulato)
-├── StarterKit/                         # Linee guida del corso
+├── avvia.bat                           # Avvio rapido su Windows (crea .venv al primo avvio)
 ├── .env.example                        # Variabili d'ambiente richieste, senza valori
 ├── .gitignore
 ├── Dockerfile                          # Immagine Python 3.12 + Django
 ├── docker-compose.yml                  # Container app, scheduler (storico ogni 6 ore) e db PostgreSQL
 ├── pyproject.toml                      # Configurazione di pytest, pytest-cov e Ruff
 ├── requirements.txt                    # Dipendenze Python
+├── LICENSE                             # Licenza MIT
 └── README.md
 ```
 
 ## 11. Build, avvio e test
 
-### 11.1 Installazione (prima volta)
+### 11.1 Avvio rapido su Windows
+
+Con Python 3.12 o successivo installato, basta un doppio clic su `avvia.bat` nella cartella principale. Al primo avvio crea l'ambiente virtuale `.venv` e installa le dipendenze (alcuni minuti); a ogni avvio applica le migrazioni, avvia il server e apre il browser su http://127.0.0.1:8000. Le dipendenze vengono reinstallate solo se `requirements.txt` cambia.
+
+Se il file `.env` manca, `avvia.bat` lo segnala e il sito usa solo le fonti senza API key (vedi sotto). Le sezioni seguenti descrivono gli stessi passi da riga di comando.
+
+### 11.2 Installazione manuale (prima volta)
 
 Requisiti: Python 3.12 o successivo. Dalla cartella principale del repository (comandi per Windows; su Linux e macOS si usa `source .venv/bin/activate`):
 
@@ -179,7 +186,7 @@ copy .env.example .env
 
 Nel file `.env` vanno inserite le API key di Visual Crossing, WeatherAPI.com e OpenWeatherMap. Il file è escluso da Git e non deve essere pubblicato (NF-02). Senza chiavi il sistema funziona con le sole fonti che non le richiedono (Open-Meteo e MET Norway).
 
-### 11.2 Avvio in locale
+### 11.3 Avvio in locale
 
 In locale si usa SQLite. Dalla cartella `src`, con l'ambiente virtuale attivo:
 
@@ -197,7 +204,7 @@ Le fonti, i parametri del motore di analisi e le API key dei client si gestiscon
 python manage.py createsuperuser
 ```
 
-### 11.3 Storico e affidabilità delle fonti
+### 11.4 Storico e affidabilità delle fonti
 
 Le località di cui conservare lo storico si aggiungono in Django Admin (*Località monitorate*); compaiono anche nei risultati di ricerca. Lo storico si aggiorna con due comandi, eseguiti in sequenza ogni 6 ore dal container `scheduler` (intervallo modificabile con `SCHEDULER_INTERVALLO_SECONDI`) e lanciabili a mano dalla cartella `src`:
 
@@ -208,11 +215,11 @@ python manage.py aggiorna_affidabilita
 
 Il primo archivia previsioni e osservazioni; il secondo calcola MAE, RMSE e pesi di ogni fonte sugli ultimi 30 giorni (servono almeno 24 coppie per fonte). La classifica delle fonti si apre dalla pagina della previsione, con il collegamento *Affidabilità storica delle fonti* (pagina `/affidabilita`).
 
-### 11.4 API REST
+### 11.5 API REST
 
 `GET /api/v1/forecast/` restituisce in JSON la previsione aggregata, l'indice di concordanza e le anomalie. Ogni richiesta deve contenere nell'header `X-API-Key` una chiave creata da Django Admin (*API key client*). Autenticazione, parametri, risposte ed errori sono descritti in [`docs/iteration-2/api.md`](docs/iteration-2/api.md).
 
-### 11.5 Test e controlli di qualità
+### 11.6 Test e controlli di qualità
 
 Dalla cartella principale, con l'ambiente virtuale attivo:
 
@@ -226,7 +233,7 @@ radon cc src/domain -a -s       # complessità ciclomatica del dominio
 
 Gli stessi controlli sono eseguiti da GitHub Actions su ogni push e Pull Request verso `main`.
 
-### 11.6 Avvio con Docker
+### 11.7 Avvio con Docker
 
 ```bat
 docker compose up --build

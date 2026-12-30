@@ -98,6 +98,7 @@ Il sistema analizza le seguenti variabili, con un orizzonte di previsione di **7
   - [Iterazione 0](docs/iteration-0/Doc_I0.md)
   - [Iterazione 1](docs/iteration-1/Doc_I1.md)
   - [Iterazione 2](docs/iteration-2/Doc_I2.md)
+  - [Iterazione 3](docs/iteration-3/Doc_I3.md)
 
 
 ## 10. Struttura del repository
@@ -120,10 +121,13 @@ Weather-Aggregator/
 │   │   ├── caching_pseudocodice_complessita.md   # Caching (R-05): pseudocodice e complessità
 │   │   ├── adr/                        # ADR-004 (contratto comune degli adattatori)
 │   │   └── architecture/               # Diagrammi delle classi, dei componenti e di sequenza
-│   └── iteration-2/
-│       ├── Doc_I2.md                   # Documento dell'iterazione 2
-│       ├── api.md                      # API REST: autenticazione, parametri, risposte ed errori
-│       └── architecture/               # Diagramma di sequenza S-03 (API REST)
+│   ├── iteration-2/
+│   │   ├── Doc_I2.md                   # Documento dell'iterazione 2
+│   │   ├── api.md                      # API REST: autenticazione, parametri, risposte ed errori
+│   │   └── architecture/               # Diagramma di sequenza S-03 (API REST)
+│   └── iteration-3/
+│       ├── Doc_I3.md                   # Documento dell'iterazione 3 (finale)
+│       └── architecture/               # Diagramma dei componenti e di sequenza S-04
 ├── reports/                            # Report di qualità per iterazione (iterN-*: pytest-cov, Ruff, Radon)
 ├── src/
 │   ├── manage.py                       # Entry point da riga di comando di Django
@@ -136,21 +140,25 @@ Weather-Aggregator/
 │   │   ├── localizzazione/             # Geocoding Open-Meteo (ILocalita, GeocoderOpenMeteo)
 │   │   ├── acquisizione/               # AdattatoreMeteo, cinque adattatori, GestoreAcquisizione
 │   │   ├── normalizzazione/            # Conversione di unità e allineamento sulla griglia oraria
-│   │   └── analisi/                    # Statistiche, indice di concordanza, anomalie (MotoreAnalisi)
-│   ├── web/                            # App Django: viste /cerca e /previsione, template, Chart.js
+│   │   └── analisi/                    # Statistiche, concordanza, anomalie (MotoreAnalisi),
+│   │                                   #   MAE, RMSE e pesi di affidabilità
+│   ├── web/                            # App Django: viste /cerca, /previsione e /affidabilita,
+│   │                                   #   template, Chart.js
 │   ├── api/                            # App Django: endpoint REST/JSON /api/v1/forecast/ (API key)
 │   ├── gestione/                       # App Django: fonti, parametri di analisi e API key in Django
 │   │                                   #   Admin (ConfigurazioneDjango, autenticazione dei client)
-│   ├── storico/                        # App Django: storico delle previsioni (iterazione 3)
-│   └── infrastruttura/                 # App Django: cache (CacheDjango) e persistenza
+│   ├── storico/                        # App Django: raccolta dello storico, metriche e pesi,
+│   │                                   #   consultazione (comandi per lo scheduler)
+│   └── infrastruttura/                 # App Django: cache, persistenza dello storico, località monitorate
 ├── tests/
 │   ├── fixtures/                       # Risposte JSON di esempio delle fonti, usate dai test
-│   └── unit/                           # Test di dominio, viste, API, Admin e cache (HTTP simulato)
+│   └── unit/                           # Test di dominio, viste, API, Admin, cache e storico
+│                                       #   (HTTP simulato)
 ├── StarterKit/                         # Linee guida del corso
 ├── .env.example                        # Variabili d'ambiente richieste, senza valori
 ├── .gitignore
 ├── Dockerfile                          # Immagine Python 3.12 + Django
-├── docker-compose.yml                  # Container app, scheduler e db PostgreSQL
+├── docker-compose.yml                  # Container app, scheduler (storico ogni 6 ore) e db PostgreSQL
 ├── pyproject.toml                      # Configurazione di pytest, pytest-cov e Ruff
 ├── requirements.txt                    # Dipendenze Python
 └── README.md
@@ -189,11 +197,22 @@ Le fonti, i parametri del motore di analisi e le API key dei client si gestiscon
 python manage.py createsuperuser
 ```
 
-### 11.3 API REST
+### 11.3 Storico e affidabilità delle fonti
+
+Le località di cui conservare lo storico si aggiungono in Django Admin (*Località monitorate*); compaiono anche nei risultati di ricerca. Lo storico si aggiorna con due comandi, eseguiti in sequenza ogni 6 ore dal container `scheduler` (intervallo modificabile con `SCHEDULER_INTERVALLO_SECONDI`) e lanciabili a mano dalla cartella `src`:
+
+```bat
+python manage.py raccogli_storico
+python manage.py aggiorna_affidabilita
+```
+
+Il primo archivia previsioni e osservazioni; il secondo calcola MAE, RMSE e pesi di ogni fonte sugli ultimi 30 giorni (servono almeno 24 coppie per fonte). La classifica delle fonti si apre dalla pagina della previsione, con il collegamento *Affidabilità storica delle fonti* (pagina `/affidabilita`).
+
+### 11.4 API REST
 
 `GET /api/v1/forecast/` restituisce in JSON la previsione aggregata, l'indice di concordanza e le anomalie. Ogni richiesta deve contenere nell'header `X-API-Key` una chiave creata da Django Admin (*API key client*). Autenticazione, parametri, risposte ed errori sono descritti in [`docs/iteration-2/api.md`](docs/iteration-2/api.md).
 
-### 11.4 Test e controlli di qualità
+### 11.5 Test e controlli di qualità
 
 Dalla cartella principale, con l'ambiente virtuale attivo:
 
@@ -207,7 +226,7 @@ radon cc src/domain -a -s       # complessità ciclomatica del dominio
 
 Gli stessi controlli sono eseguiti da GitHub Actions su ogni push e Pull Request verso `main`.
 
-### 11.5 Avvio con Docker
+### 11.6 Avvio con Docker
 
 ```bat
 docker compose up --build

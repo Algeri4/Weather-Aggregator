@@ -70,6 +70,9 @@
         </label>
         <button class="pulsante" type="submit">Calcola</button>
       </form>
+      <p style="margin: 0.8rem 0 0;">
+        <a href="/affidabilita?lat={{ localita.latitudine|unlocalize }}&amp;lon={{ localita.longitudine|unlocalize }}&amp;nome={{ localita.nome|urlencode }}&amp;variabile={{ variabile.value }}">Affidabilità storica delle fonti</a>
+      </p>
     </section>
   {% else %}
     <h1>Previsione aggregata</h1>

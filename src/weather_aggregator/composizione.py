@@ -23,6 +23,7 @@ from infrastruttura.cache import CacheDjango
 from infrastruttura.localita import RicercaConLocalitaMonitorate
 from infrastruttura.persistenza import PersistenzaDjango
 from storico.affidabilita import ServizioAffidabilita
+from storico.consultazione import ConsultazioneAffidabilita
 from storico.servizio import ServizioRaccoltaStorico
 
 # Chiavi API delle fonti dal file .env nella root del repository (NF-02: mai versionato).
@@ -108,3 +109,10 @@ def costruisci_servizio_raccolta() -> ServizioRaccoltaStorico:
 def costruisci_servizio_affidabilita() -> ServizioAffidabilita:
     """Costruisce il servizio di ricalcolo delle metriche e dei pesi storici (R-11)."""
     return ServizioAffidabilita(persistenza=PersistenzaDjango())
+
+
+def costruisci_consultazione_affidabilita() -> ConsultazioneAffidabilita:
+    """Costruisce il servizio di consultazione dell'affidabilità storica (R-12)."""
+    return ConsultazioneAffidabilita(
+        persistenza=PersistenzaDjango(), configurazione=ConfigurazioneDjango()
+    )
